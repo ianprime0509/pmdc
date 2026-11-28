@@ -7725,14 +7725,14 @@ static uint8_t lfoinitp(struct pmd *pmd, struct pmd_qq *part, uint8_t note) {
         if ((pmd->tieflag & 1) == 0) {
             if (part->envf == 0xff) {
                 // :5612 extenv_init, the extended SSG envelope
-                part->eenv_arc = (uint8_t)(part->eenv_ar - 16);
-                uint8_t v = (uint8_t)(part->eenv_dr - 16);
-                if ((v & 0x80) != 0) v = (uint8_t)(v + v);
+                part->eenv_arc = part->eenv_ar - 16;
+                uint8_t v = part->eenv_dr - 16;
+                if ((v & 0x80) != 0) v *= 2;
                 part->eenv_drc = v;
-                v = (uint8_t)(part->eenv_sr - 16);
-                if ((v & 0x80) != 0) v = (uint8_t)(v + v);
+                v = part->eenv_sr - 16;
+                if ((v & 0x80) != 0) v *= 2;
                 part->eenv_src = v;
-                part->eenv_rrc = (uint8_t)((part->eenv_rr + part->eenv_rr) - 16);
+                part->eenv_rrc = 2 * part->eenv_rr - 16;
                 part->eenv_volume = part->eenv_al;
                 part->eenv_count = 1;
                 ext_ssgenv_main(part);
@@ -7797,8 +7797,7 @@ static void lfin1(struct pmd *pmd, struct pmd_qq *part) {
 #if board2
     part->hldelay_c = part->hldelay;
     if (part->hldelay != 0) {
-        opnset(pmd, (uint16_t)(((pmd->partb + 0xb3) << 8) |
-                               (part->fmpan & 0xc0)));
+        opnset(pmd, (uint16_t)(((pmd->partb + 0xb3) << 8) | (part->fmpan & 0xc0)));
     }
 #endif
     part->sdelay_c = part->sdelay;
@@ -7831,9 +7830,9 @@ static void lfoinit_main(struct pmd_qq *part) {
 
     if (part->lfo_wave == 2 || part->lfo_wave == 3) {
         part->speed = 1;
-        return;
+    } else {
+        part->speed++;
     }
-    part->speed++;
 }
 
 // :5761
