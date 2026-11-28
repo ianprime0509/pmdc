@@ -1,0 +1,14 @@
+; Output: LFO_PCM86.M
+; Console: LFO_PCM86.OUT
+; PMDMML.MAN §9-1, §9-3, §9-5
+#Title LFO_PCM86
+#Option /v/c
+
+; PCM86 pitch LFO is not applied (PCMDRV86.ASM only adds the volume LFO),
+; while the volume LFO reaches the PCM86 volume port. §9-3's note 2. Short
+; notes keep the transfer-heavy PCM86 trace small.
+J @0 V255 l32 M0,1,4,2 MW0 *1 c
+J l32 M0,1,4,2 MW0 *2 d
+J l32 M0,1,4,2 MW3 *2 e
+J l32 M0,1,4,2 MW0 *3 f
+J l32 M0,1,4,2 MW0 *7 g

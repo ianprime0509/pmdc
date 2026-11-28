@@ -1,0 +1,21 @@
+; Output: LFO_TIMER.M
+; Console: LFO_TIMER.OUT
+; PMDMML.MAN §2-10, §2-17, §9-5
+#Title LFO_TIMER
+#Option /v/c
+#Timer 128
+#LFOSpeed Extend
+
+; Timer B is longer than Timer A here, so the extended LFO takes two or three
+; steps per music tick. The header switches every part to the extended speed;
+; MX0/MXA0 then switch LFO1 back while LFO2 stays extended.
+A @1 v15 l4 M0,1,4,2 *1 c
+A l4 M0,2,4,2 *1 d
+A l4 MX0 e
+A l4 MX1 f
+A l4 MB0,1,4,2 *B1 g
+A l4 MXB0 *B1 a
+A l4 MXB1 *B1 b
+A l4 M0,1,4,2 MB0,2,4,2 *A1,B1 c
+A l4 t120 d
+A l4 t60 e

@@ -7584,8 +7584,10 @@ static void lfo_main(struct pmd *pmd, struct pmd_qq *part) {
         {
             uint16_t value;
             if (part->lfo_wave == 5) {
+                // The original negates the step in place and multiplies it
+                // with the signed `imul', so -128 wraps back to -128.
                 int8_t step = (int8_t)part->step;
-                uint8_t mag = (uint8_t)(step < 0 ? -step : step);
+                int8_t mag = step < 0 ? (int8_t)(0 - (uint8_t)step) : step;
                 value = (uint16_t)((int16_t)step * (int16_t)mag);
             } else {
                 value = (uint16_t)(int16_t)(int8_t)part->step;

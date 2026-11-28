@@ -1,0 +1,21 @@
+; Output: LFO_SPEED.M
+; Console: LFO_SPEED.OUT
+; PMDMML.MAN §9-5, §11-1
+#Title LFO_SPEED
+#Option /v/c
+
+; MX0 is the default tempo-dependent speed; MX1 advances the LFO once per
+; Timer A tick instead. Tempo changes retime Timer B but not Timer A.
+A @1 v15 l8 M0,2,4,2 *1 c
+A l8 MX1 M0,2,4,2 *1 d
+A l8 MX0 e
+A l8 t120 f
+A l8 MX1 g
+A l8 t60 a
+; MXA/MXB select the LFO.
+A l8 MXB1 MB0,2,4,2 *B1 b
+A l8 MXB0 *B1 c
+A l8 MXA1 M0,1,4,2 *A1 d
+A l8 MXA0 *A1 e
+A l8 MXA1 MXB1 M0,4,4,2 MB0,1,4,2 *A1,B1 f
+A l8 t255 g

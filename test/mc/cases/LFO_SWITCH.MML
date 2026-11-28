@@ -1,0 +1,30 @@
+; Output: LFO_SWITCH.M
+; Console: LFO_SWITCH.OUT
+; PMDMML.MAN §9-3
+#Title LFO_SWITCH
+#Option /v/c
+
+; *1..*7 in order: pitch sync, volume sync, both sync, off, off,
+; pitch async, volume async, both async. Each note restarts the LFO.
+A @1 v15 l8 M0,1,4,2 MW0 *1 c
+A *2 d
+A *3 e
+A *0 f
+A *4 g
+A *5 a
+A *6 b
+A *7 c
+; LFO2 by itself, then the *A/ *B forms and the duplicate-target rule.
+A MB0,1,4,2 MWB1 *B1 d
+A *0,B2 e
+A *A3,B5 f
+A *B7,A0 g
+A *A1,A2 c
+A *B1,B2 d
+A *1,B2 e
+; An M command resets a tied or keyon-asynchronous LFO; a rest keeps the
+; pitch fnum when the pitch LFO is on.
+A l8 M0,1,4,2 *1 f & M4,2,8,2 g
+A l8 M0,1,4,2 *5 a & M8,2,4,2 b
+A l8 *1 r c
+A l8 *2 r d

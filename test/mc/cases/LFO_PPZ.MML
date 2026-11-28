@@ -1,0 +1,25 @@
+; Output: LFO_PPZ.M
+; Console: LFO_PPZ.OUT
+; PMDMML.MAN §9-1, §9-2, §9-3, §9-5, §9-6, §9-7
+#Title LFO_PPZ
+#Option /v/c
+#PPZExtend LM
+
+; PPZ8 extension parts run the software LFO through PPZDRV.ASM: pitch reaches
+; the tone call and volume the volume call.
+L @0 V255 l8 M0,1,8,2 MW0 *1 c
+L l8 M0,1,8,2 MW1 *1 d
+L l8 M0,1,8,2 MW2 *1 e
+L l8 M0,1,8,2 MW3 *1 f
+L l8 M0,1,8,2 MW4 *1 g
+L l8 M0,1,8,2 MW5 *1 a
+L l8 M0,1,8,2 MW6 *1 b
+L l8 M0,1,8,2 MW0 *2 c
+L l8 M0,1,8,2 MW0 *3 d
+L l8 M0,1,8,2 MW0 *A1,B2 e
+L l8 M0,1,8,2 MW0 *5 f
+L l8 M0,1,8,2 MW0 *6 g
+L l8 M0,1,8,2 MW0 *7 a
+L l8 MX1 M0,1,8,2 MW0 *1 b
+L l8 MP-8 c
+L l8 M0,1,8,2 MW0 *1 MD2,1 d

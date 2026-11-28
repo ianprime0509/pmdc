@@ -349,10 +349,10 @@ install, the INT 60h probes, a playback, and the module-loaded control trace.
 
 | Directory | Board | Cases |
 | --- | --- | --- |
-| `pmd` | 26K, 86B, none | `INSTALL_NONE`, `INSTALL_26K`, `INSTALL_86B`, `TIMER_26K`, `API_26K`, `API_NONE`, `DATA_26K`, `PPS_26K`, `PPS_OFF_26K`, `PDR_26K`, `VOICE_26K`, `EFC_26K`, `SSGEFC_26K`, `ENV1_26K`, `ENV1EX_26K`, `ENV2_26K`, `ENV2EX_26K`, `ENVHDR_26K`, `ENV1SLOW_26K`, `ENV1Z_26K`, `ENV2Z_26K`, `PLAY_SAMPLE`, `PLAY_SAMPLE2`, `PLAY_SSGEG`, `PLAY_86B`, `PLAY_END`, `PLAY_TIMING`, `PLAY_FADE_26K`, `PLAY_FF_26K`, `PLAY_VOLDOWN_26K`, `PLAY_CONTROL`, `USAGE_NONE`, `OPTIONS_26K`, `OPTIONS_RESIDENT_NONE`, `OPTIONS_PRECEDENCE_NONE`, `OPTIONS_ENV_NONE`, `OPTIONS_ERR_M_NONE`, `OPTIONS_ERR_M29_NONE`, `OPTIONS_ERR_V255_NONE`, `OPTIONS_ERR_M255_NONE`, `OPTIONS_MAX_NONE`, `OPTIONS_ENV_OVERSIZE_NONE`, `OPTIONS_ENV_MAX_NONE`, `OPTIONS_PPS_NONE`, `OPTIONS_ERR_TOTAL_NONE`, `OPTIONS_ERR_R_NONE`, `OPTIONS_ERR_PORT_NONE`, `OPTIONS_ERR_HZ_NONE`, `OPTIONS_ERR_WAIT_NONE`, `OPTIONS_ERR_ADPCM_NONE`, `OPTIONS_PORT_86B`, `CHANGE_NONE`, `CHANGE_RESET_26K` |
-| `pmd86` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `ENVPCM_86B`, `PCM86_86B`, `PCM86_S_86B`, `PCM86_HZ_86B`, `PCM86_HZ4_86B`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdppz` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_RESET_86B`, `PPZ_PLAY_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmd` | 26K, 86B, none | `INSTALL_NONE`, `INSTALL_26K`, `INSTALL_86B`, `TIMER_26K`, `API_26K`, `API_NONE`, `DATA_26K`, `PPS_26K`, `PPS_OFF_26K`, `PDR_26K`, `VOICE_26K`, `EFC_26K`, `SSGEFC_26K`, `ENV1_26K`, `ENV1EX_26K`, `ENV2_26K`, `ENV2EX_26K`, `ENVHDR_26K`, `ENV1SLOW_26K`, `ENV1Z_26K`, `ENV2Z_26K`, `LFO_WAVE_26K`, `LFO_SWITCH_26K`, `LFO_DELAY_26K`, `LFO_SLOT_26K`, `LFO_SPEED_26K`, `LFO_TIMER_26K`, `LFO_EDGE_26K`, `LFO_DEPTH_26K`, `LFO_SSG_26K`, `PLAY_SAMPLE`, `PLAY_SAMPLE2`, `PLAY_SSGEG`, `PLAY_86B`, `PLAY_END`, `PLAY_TIMING`, `PLAY_FADE_26K`, `PLAY_FF_26K`, `PLAY_VOLDOWN_26K`, `PLAY_CONTROL`, `USAGE_NONE`, `OPTIONS_26K`, `OPTIONS_RESIDENT_NONE`, `OPTIONS_PRECEDENCE_NONE`, `OPTIONS_ENV_NONE`, `OPTIONS_ERR_M_NONE`, `OPTIONS_ERR_M29_NONE`, `OPTIONS_ERR_V255_NONE`, `OPTIONS_ERR_M255_NONE`, `OPTIONS_MAX_NONE`, `OPTIONS_ENV_OVERSIZE_NONE`, `OPTIONS_ENV_MAX_NONE`, `OPTIONS_PPS_NONE`, `OPTIONS_ERR_TOTAL_NONE`, `OPTIONS_ERR_R_NONE`, `OPTIONS_ERR_PORT_NONE`, `OPTIONS_ERR_HZ_NONE`, `OPTIONS_ERR_WAIT_NONE`, `OPTIONS_ERR_ADPCM_NONE`, `OPTIONS_PORT_86B`, `CHANGE_NONE`, `CHANGE_RESET_26K` |
+| `pmd86` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `API_86B`, `ENV1_86B`, `LFO_PCM86_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `ENVPCM_86B`, `PCM86_86B`, `PCM86_S_86B`, `PCM86_HZ_86B`, `PCM86_HZ4_86B`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_ADPCM_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmdppz` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_RESET_86B`, `PPZ_PLAY_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_PPZ_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
 | `pmdppze` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_PLAY_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPCM_TONE_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
 | `pmdva` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `ADPCM_PLAY_VA`, `RHYTHM_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `ENVPCM_VA`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
 | `pmdva1` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
@@ -381,6 +381,15 @@ What the `pmd` cases cover:
 | `ENV1SLOW_26K` | `#Timer 128` makes Timer B outlast Timer A, so `EX1` takes two or three envelope steps per music tick |
 | `ENV1Z_26K` | format 1 edge rates: `AL=0`, `SR=0`, `RR=0`, and `DD=0` |
 | `ENV2Z_26K` | format 2 edge rates: `AR=0`, `SL=0`, `DR=0`, `SR=0`, and `RR=0` |
+| `LFO_WAVE_26K` | software LFO waveforms 0-6 from §9-1 and §9-2, set through `M`/`MA`/`MB` and `MW`/`MWA`/`MWB`; both LFOs running at once, out-of-range wave values falling back to random, speed and depth boundaries, and the random seed continuing across `mstop`/`mstart` |
+| `LFO_SWITCH_26K` | every `*` operand 0-7, the `*A`/`*B` forms and their dual-LFO syntax, the duplicate-target rule, keyon-synchronized versus asynchronous restarts, and `M` resetting a tied or asynchronous LFO with a rest keeping the pitch `fnum` |
+| `LFO_DELAY_26K` | delay-only `M`/`MA`/`MB`, note-length (`l`) delays converted to ticks, and the difference between a keyon-synchronized restart and the asynchronous `*5` form |
+| `LFO_SLOT_26K` | `MM`/`MMA`/`MMB` volume-LFO slot masks, the default carrier mask, several voices' slot layouts, and FM3's special per-slot pitch and volume path |
+| `LFO_SPEED_26K` | `MX`/`MXA`/`MXB` switching between the tempo-dependent and Timer A-driven speeds, including tempo changes while each mode runs |
+| `LFO_TIMER_26K` | `#Timer 128` with `#LFOSpeed Extend`: Timer B exceeding Timer A makes the extended LFO take several steps per music tick, and `MX0`/`MXA0` override the header's setting |
+| `LFO_EDGE_26K` | §9-1 operand boundaries: speed 0/255, depthB 0/255, depthA 0/-128/+127, and the one-shot's zero/infinite time; includes the wave-5 `depthA=-128` case where the original's byte negation wraps |
+| `LFO_DEPTH_26K` | `MP`/`MPA`/`MPB` one-shot rising and falling LFOs with all operand forms, `MD`/`MDA`/`MDB` depth modulation, and the signed step clamps `md_inc` applies at ±127 |
+| `LFO_SSG_26K` | the same software LFOs on the SSG part, reaching the tone and volume registers, with and without the format 1 and 2 software envelopes |
 | `PLAY_SAMPLE` | official `SAMPLE.M`, `mstart`, 16 ticks, status |
 | `PLAY_SAMPLE2` | official `SAMPLE2.M`, same shape |
 | `PLAY_SSGEG` | official `SSGEG_S.M`, same shape |
@@ -427,6 +436,9 @@ The board2 variants add their own driver-specific cases:
 | `ENVPPZ_86B` | PPZ8 extension parts' software envelope: format 1 at both speeds and format 2, visible through the `ppz8 volume` calls |
 | `ENVPCM_86B` (pmdppze) | the PCM part through the PPZ8 ADPCM emulation: the same envelope volume calls, and the `ppz8 tone` value derived from the tone data |
 | `ENVPCM_TONE_86B` | `PCMDRVE.ASM:703-705` passes the corrected pitch in CX to PPZ8 AH=0Bh, which reads DX and therefore receives the detune/LFO delta; positive and negative detune make the two tone values distinct |
+| `LFO_ADPCM_86B` | the ADPCM part's software LFO through `PCMDRV.ASM`: waveforms, switches, dual LFOs, extended speed, `MP`, and `MD`, with pitch in the tone registers and volume in the ADPCM volume register |
+| `LFO_PPZ_86B` | the PPZ8 extension part's software LFO: the same LFO parameters reach `ppz8 tone` and `ppz8 volume`, including the asynchronous switch forms |
+| `LFO_PCM86_86B` | `PCMDRV86.ASM`'s LFO path: pitch LFO is ignored (§9-3's note 2) while the volume LFO reaches the PCM86 volume port through the sync, async, and both-target switches |
 | `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B` | `RHYTHM.M`'s FM rhythm commands: the second chip's rhythm register writes, and their absence under `/N` (the SSG drum path is unchanged) |
 
 Every directory's `CHANGE_NONE` and `OPTIONS_RESIDENT_NONE` run the same script
@@ -447,7 +459,14 @@ probe and initialization sequence, the API cases pin its `drvchk` board value
 and no-module results, and the playback cases pin its timer and register
 writes. `ENV1_86B`/`ENV1_VA` run the format 1 envelope on each build's SSG
 part, `ENVPCM_86B`/`_VA` cover the PCM part where the build has one, and
-`ENVPPZ_86B` covers PPZ8 extension parts. `PLAY_CONTROL` appears in every
+`ENVPPZ_86B` covers PPZ8 extension parts. The `LFO_*` modules are the
+software LFO cases from `test/mc/cases`: `LFO_WAVE.M` the waveforms,
+`LFO_SWITCH.M` and `LFO_DELAY.M` the switch and delay semantics,
+`LFO_SLOT.M` the slot masks, `LFO_SPEED.M` and `LFO_TIMER.M` the two LFO
+speeds, `LFO_EDGE.M` the operand boundaries, `LFO_DEPTH.M` the `MP`/`MD`
+commands, and `LFO_SSG.M` the SSG part; `LFO_ADPCM.M`, `LFO_PPZ.M`, and
+`LFO_PCM86.M` are their ADPCM, PPZ8, and PCM86 part counterparts.
+`PLAY_CONTROL` appears in every
 directory with the same script and characterizes the module-loaded control
 paths on that build: the second chip's FM2 and rhythm masks, the PCM part
 where the variant has one, and the effect parts where PPZ8's work array

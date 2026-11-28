@@ -1,0 +1,20 @@
+; Output: LFO_DELAY.M
+; Console: LFO_DELAY.OUT
+; PMDMML.MAN §9-1
+#Title LFO_DELAY
+#Option /v/c
+
+; M with only a delay operand changes the delay alone; a note length operand
+; (lN) is converted to ticks. The LFO starts after the delay elapses.
+A @1 v15 l2 M24,1,4,2 *1 c
+A l2 Ml4,1,4,2 *1 d
+A l2 Ml8 *1 e
+A l2 M24 *1 f
+A l2 MA24 *1 g
+; LFO2's delay-only forms (MB and *B1).
+A l2 MB12 *B1 a
+A l2 M12,1,4,2 MB6,1,4,2 *A1,B1 b
+; keyon-synchronized LFO restarts at every keyon; the asynchronous *5 form
+; keeps the running state across the note change.
+A l2 M8,1,4,2 *1 c d
+A l2 M8,1,4,2 *5 e f
