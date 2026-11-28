@@ -1860,8 +1860,7 @@ mpexitm:;
                 lfo_change(part);
             }
         }
-        if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 &&
-            pmd->fadeout_speed == 0) {
+        if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 && pmd->fadeout_speed == 0) {
             mnp_ret(pmd, part);
             return;
         }
@@ -1902,8 +1901,7 @@ mpexitm:;
         }
     }
     // PCMDRV:129, PCMDRVE.ASM:129 volsm
-    if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 &&
-        pmd->fadeout_speed == 0) {
+    if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 && pmd->fadeout_speed == 0) {
         mnp_ret(pmd, part);
         return;
     }
@@ -2886,8 +2884,7 @@ mpexitz:;
         }
     }
     // PPZDRV.ASM:136 volsz
-    if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 &&
-        pmd->fadeout_speed == 0) {
+    if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 && pmd->fadeout_speed == 0) {
         mnp_ret(pmd, part);
         return;
     }
@@ -3697,8 +3694,7 @@ static void pcm_effect(struct pmd *pmd, uint8_t efcnum, uint16_t deltan, uint8_t
 }
 #elif ademu
 // PCMDRVE.ASM:761 The PPZ8 emulation has no interrupt PCM effect.
-static void pcm_effect(struct pmd *pmd, uint8_t efcnum, uint16_t deltan, uint8_t pan,
-                       uint8_t volume) {
+static void pcm_effect(struct pmd *pmd, uint8_t efcnum, uint16_t deltan, uint8_t pan, uint8_t volume) {
     (void)pmd;
     (void)efcnum;
     (void)deltan;
@@ -3707,8 +3703,7 @@ static void pcm_effect(struct pmd *pmd, uint8_t efcnum, uint16_t deltan, uint8_t
 }
 #else
 // PCMDRV.ASM:821
-static void pcm_effect(struct pmd *pmd, uint8_t efcnum, uint16_t deltan, uint8_t pan,
-                       uint8_t volume) {
+static void pcm_effect(struct pmd *pmd, uint8_t efcnum, uint16_t deltan, uint8_t pan, uint8_t volume) {
     if (pmd->pcm_gs_flag == 1) return; // the ADPCM is not available
 
     pmd->parts[part10].partmask |= 2;
@@ -3718,11 +3713,9 @@ static void pcm_effect(struct pmd *pmd, uint8_t efcnum, uint16_t deltan, uint8_t
     pmd->_pcm_volume = volume;
     pmd->_pcmpan = pan;
 
-    {
-        const struct pmd_pcm_adpcm_voice *v = &pmd->pcm_table.adpcm_data.pcmadrs[efcnum];
-        pmd->_pcmstart = v->start;
-        pmd->_pcmstop = v->stop;
-    }
+    const struct pmd_pcm_adpcm_voice *v = &pmd->pcm_table.adpcm_data.pcmadrs[efcnum];
+    pmd->_pcmstart = v->start;
+    pmd->_pcmstop = v->stop;
     opnset46(pmd, (uint16_t)((0x0b << 8) | pmd->_pcm_volume));
     uint16_t tone = pmd->_voice_delta_n;
     opnset46(pmd, (uint16_t)((0x09 << 8) | (uint8_t)tone));
@@ -4345,12 +4338,10 @@ static void opn_init(struct pmd *pmd) {
 #endif
 #if ppz || ademu
     // :848 PPZ8 pan initialization: all eight channels to centre (5).
-    {
-        const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
-        if (drv != NULL) {
-            for (uint8_t chan = 8; chan != 0; chan--) {
-                drv->set_pan((uint8_t)(chan - 1), 5, pmd->user_data);
-            }
+    const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
+    if (drv != NULL) {
+        for (uint8_t chan = 8; chan != 0; chan--) {
+            drv->set_pan((uint8_t)(chan - 1), 5, pmd->user_data);
         }
     }
 #endif
@@ -4853,10 +4844,9 @@ mpexitp:;
         }
     }
 
-    if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 &&
-        pmd->fadeout_speed == 0) {
+    if (!soft_env(pmd, part) && (pmd->lfo_switch & 0x22) == 0 && pmd->fadeout_speed == 0) {
         mnp_ret(pmd, part);
-    return;
+        return;
     }
     volsetp(pmd, part);
     mnp_ret(pmd, part);
@@ -5445,8 +5435,7 @@ static enum pmd_cmd_result vd_main(struct pmd *pmd, struct pmd_qq *part, uint8_t
     }
     if ((value & 0x80) != 0) {
         unsigned sum = (unsigned)*vol + value;
-        if (sum > 0xff) *vol = (uint8_t)sum;
-        else *vol = 0;
+        *vol = sum > 0xff ? (uint8_t)sum : 0;
     } else {
         unsigned sum = (unsigned)*vol + value;
         *vol = sum > 0xff ? 0xff : (uint8_t)sum;
@@ -5466,8 +5455,7 @@ static enum pmd_cmd_result vd_pcm(struct pmd *pmd, struct pmd_qq *part, uint8_t 
 
 // :2103
 static enum pmd_cmd_result vd_rhythm(struct pmd *pmd, struct pmd_qq *part, uint8_t **src) {
-    return vd_main(pmd, part, src, &pmd->rhythm_voldown, &pmd->_rhythm_voldown,
-                   false);
+    return vd_main(pmd, part, src, &pmd->rhythm_voldown, &pmd->_rhythm_voldown, false);
 }
 
 // :2107
@@ -5492,8 +5480,7 @@ static enum pmd_cmd_result _vd_pcm(struct pmd *pmd, struct pmd_qq *part, uint8_t
 
 // :2146
 static enum pmd_cmd_result _vd_rhythm(struct pmd *pmd, struct pmd_qq *part, uint8_t **src) {
-    return vd_main(pmd, part, src, &pmd->rhythm_voldown, &pmd->_rhythm_voldown,
-                   true);
+    return vd_main(pmd, part, src, &pmd->rhythm_voldown, &pmd->_rhythm_voldown, true);
 }
 
 // :2151
@@ -5571,8 +5558,7 @@ static enum pmd_cmd_result tl_set(struct pmd *pmd, struct pmd_qq *part, uint8_t 
     if ((mask & 0x80) == 0) delta &= 0x7f;
 
     uint8_t *slot[4] = {&part->slot1, &part->slot2, &part->slot3, &part->slot4};
-    uint8_t regs[4] = {reg, (uint8_t)(reg + 8), (uint8_t)(reg + 4),
-                       (uint8_t)(reg + 12)};
+    uint8_t regs[4] = {reg, (uint8_t)(reg + 8), (uint8_t)(reg + 4), (uint8_t)(reg + 12)};
     for (int i = 0; i < 4; i++) {
         if ((slots & (1u << i)) == 0) continue;
         uint8_t value;
@@ -5667,12 +5653,10 @@ static void neiro_reset(struct pmd *pmd, struct pmd_qq *part) {
 
     // :2465 nr_exit
 #if board2
-    {
-        uint8_t reg = (uint8_t)(pmd->partb + 0xb3);
-        uint8_t pan;
-        calc_panout(pmd, part, &pan);
-        opnset(pmd, (uint16_t)((reg << 8) | pan));
-    }
+    uint8_t reg = (uint8_t)(pmd->partb + 0xb3);
+    uint8_t pan;
+    calc_panout(pmd, part, &pan);
+    opnset(pmd, (uint16_t)((reg << 8) | pan));
 #endif
 }
 
@@ -5680,8 +5664,7 @@ static void neiro_reset(struct pmd *pmd, struct pmd_qq *part) {
 static enum pmd_cmd_result pdrswitch(struct pmd *pmd, struct pmd_qq *part, uint8_t **src) {
     (void)part;
     uint8_t value = lodsb(src);
-    if (pmd->ppsdrv_flag != 0 && pmd->pps != NULL &&
-        pmd->pps->pdr_switch != NULL) {
+    if (pmd->ppsdrv_flag != 0 && pmd->pps != NULL && pmd->pps->pdr_switch != NULL) {
         pmd->pps->pdr_switch(value, pmd->user_data);
     }
     return PMD_CMD_RETURN;
@@ -5814,9 +5797,7 @@ static enum pmd_cmd_result slotdetune_set2(struct pmd *pmd, struct pmd_qq *part,
     if (mask & 2) pmd->slot_detune2 = (uint16_t)(pmd->slot_detune2 + detune);
     if (mask & 4) pmd->slot_detune3 = (uint16_t)(pmd->slot_detune3 + detune);
     if (mask & 8) pmd->slot_detune4 = (uint16_t)(pmd->slot_detune4 + detune);
-    pmd->slotdetune_flag =
-        (pmd->slot_detune1 | pmd->slot_detune2 | pmd->slot_detune3 |
-         pmd->slot_detune4) != 0;
+    pmd->slotdetune_flag = (pmd->slot_detune1 | pmd->slot_detune2 | pmd->slot_detune3 | pmd->slot_detune4) != 0;
     return PMD_CMD_RETURN;
 }
 
@@ -5832,9 +5813,7 @@ static enum pmd_cmd_result slotdetune_set(struct pmd *pmd, struct pmd_qq *part, 
     if (mask & 2) pmd->slot_detune2 = detune;
     if (mask & 4) pmd->slot_detune3 = detune;
     if (mask & 8) pmd->slot_detune4 = detune;
-    pmd->slotdetune_flag =
-        (pmd->slot_detune1 | pmd->slot_detune2 | pmd->slot_detune3 |
-         pmd->slot_detune4) != 0;
+    pmd->slotdetune_flag = (pmd->slot_detune1 | pmd->slot_detune2 | pmd->slot_detune3 | pmd->slot_detune4) != 0;
     return PMD_CMD_RETURN;
 }
 
@@ -6080,12 +6059,10 @@ static enum pmd_cmd_result porta(struct pmd *pmd, struct pmd_qq *part, uint8_t *
     part->leng = lodsb(src);
     calc_q(pmd, part, src);
 
-    {
-        int32_t n = (int16_t)delta;
-        int32_t d = part->leng;
-        part->porta_num2 = (int16_t)(n / d);
-        part->porta_num3 = (int16_t)(n % d);
-    }
+    int32_t n = (int16_t)delta;
+    int32_t d = part->leng;
+    part->porta_num2 = (int16_t)(n / d);
+    part->porta_num3 = (int16_t)(n % d);
     part->lfoswi |= 8;
     return PMD_CMD_PORTA_RETURN;
 }
@@ -6116,12 +6093,10 @@ static enum pmd_cmd_result portap(struct pmd *pmd, struct pmd_qq *part, uint8_t 
     part->leng = lodsb(src);
     calc_q(pmd, part, src);
 
-    {
-        int32_t n = (int16_t)to_fnum;
-        int32_t d = part->leng;
-        part->porta_num2 = (int16_t)(n / d);
-        part->porta_num3 = (int16_t)(n % d);
-    }
+    int32_t n = (int16_t)to_fnum;
+    int32_t d = part->leng;
+    part->porta_num2 = (int16_t)(n / d);
+    part->porta_num3 = (int16_t)(n % d);
     part->lfoswi |= 8;
     return PMD_CMD_PORTA_RETURNP;
 }
@@ -6336,37 +6311,35 @@ static enum pmd_cmd_result comt(struct pmd *pmd, struct pmd_qq *part, uint8_t **
         return PMD_CMD_RETURN;
     }
 
-    {
-        uint8_t b = (uint8_t)(a + 1);
-        uint8_t param = lodsb(src);
-        uint8_t value = param;
-        if (b == 0) {
-            // T±: relative tempo_d.
-            uint8_t push = pmd->tempo_d_push;
-            unsigned sum = (unsigned)push + value;
-            if ((param & 0x80) != 0) value = sum > 0xff ? (uint8_t)sum : 0;
-            else value = sum > 0xff ? 250 : (uint8_t)sum;
-            if (value >= 251) value = 250;
-            pmd->tempo_d = value;
-            pmd->tempo_d_push = value;
-            calc_tb_tempo(pmd);
-            return PMD_CMD_RETURN;
-        }
-
-        // t±: relative tempo_48.
-        uint8_t push = pmd->tempo_48_push;
+    uint8_t b = (uint8_t)(a + 1);
+    uint8_t param = lodsb(src);
+    uint8_t value = param;
+    if (b == 0) {
+        // T±: relative tempo_d.
+        uint8_t push = pmd->tempo_d_push;
         unsigned sum = (unsigned)push + value;
-        if ((param & 0x80) != 0) {
-            value = sum > 0xff ? (uint8_t)sum : 0x18;
-            if (value < 0x18) value = 0x18;
-        } else {
-            value = sum > 0xff ? 255 : (uint8_t)sum;
-        }
-        pmd->tempo_48 = value;
-        pmd->tempo_48_push = value;
-        calc_tempo_tb(pmd);
+        if ((param & 0x80) != 0) value = sum > 0xff ? (uint8_t)sum : 0;
+        else value = sum > 0xff ? 250 : (uint8_t)sum;
+        if (value >= 251) value = 250;
+        pmd->tempo_d = value;
+        pmd->tempo_d_push = value;
+        calc_tb_tempo(pmd);
         return PMD_CMD_RETURN;
     }
+
+    // t±: relative tempo_48.
+    uint8_t push = pmd->tempo_48_push;
+    unsigned sum = (unsigned)push + value;
+    if ((param & 0x80) != 0) {
+        value = sum > 0xff ? (uint8_t)sum : 0x18;
+        if (value < 0x18) value = 0x18;
+    } else {
+        value = sum > 0xff ? 255 : (uint8_t)sum;
+    }
+    pmd->tempo_48 = value;
+    pmd->tempo_48_push = value;
+    calc_tempo_tb(pmd);
+    return PMD_CMD_RETURN;
 }
 
 // :3480
@@ -6880,9 +6853,7 @@ static enum pmd_cmd_result rhyvs(struct pmd *pmd, struct pmd_qq *part, uint8_t *
 // The original addresses `rdat-1 + n` with the 1-based rhythm instrument
 // number, so out-of-range values reach the fields next to rdat.
 static uint8_t *rdat_adr(struct pmd *pmd, uint8_t index) {
-    static_assert(
-        offsetof(struct pmd, rdat) == offsetof(struct pmd, rshot_dat) + 1,
-        "rdat must follow rshot_dat");
+    static_assert(offsetof(struct pmd, rdat) == offsetof(struct pmd, rshot_dat) + 1, "rdat must follow rshot_dat");
     return (uint8_t *)&pmd->rshot_dat + index;
 }
 
@@ -7348,11 +7319,9 @@ static void volsetp(struct pmd *pmd, struct pmd_qq *part) {
         else volume = (uint8_t)sum;
     }
 
-pv_out:
-    {
-        uint8_t reg = (uint8_t)(pmd->partb + 8 - 1);
-        opnset44(pmd, (uint16_t)((reg << 8) | volume));
-    }
+pv_out:;
+    uint8_t reg = (uint8_t)(pmd->partb + 8 - 1);
+    opnset44(pmd, (uint16_t)((reg << 8) | volume));
 }
 
 // :4998
@@ -7911,31 +7880,31 @@ static bool ext_ssgenv_main(struct pmd_qq *part) {
 }
 
 // :5849
+// TODO: this logic could be easily refactored to avoid gotos
 static void esm_sub(struct pmd_qq *part, uint8_t *count, uint8_t *value) {
     (void)value;
     (*count)--;
     if (*count != 0) goto esm_dr_check;
 
     // Attack Rate
-    {
-        uint8_t rate = (uint8_t)(part->eenv_arc - 1);
-        if ((rate & 0x80) != 0) goto arc_count_check;
-        rate++;
-        part->eenv_volume = (uint8_t)(part->eenv_volume + rate);
-        if (part->eenv_volume < 15) {
-            part->eenv_arc = (uint8_t)(part->eenv_ar - 16);
-            return;
-        }
-        part->eenv_volume = 15;
-        part->eenv_count++;
-        if (part->eenv_sl != 15) return;
-        part->eenv_count++;
-        return;
-arc_count_check:
+    uint8_t rate = (uint8_t)(part->eenv_arc - 1);
+    if ((rate & 0x80) != 0) {
+        // :5874
         if (part->eenv_ar == 0) return;
         part->eenv_arc++;
         return;
     }
+    rate++;
+    part->eenv_volume = (uint8_t)(part->eenv_volume + rate);
+    if (part->eenv_volume < 15) {
+        part->eenv_arc = (uint8_t)(part->eenv_ar - 16);
+        return;
+    }
+    part->eenv_volume = 15;
+    part->eenv_count++;
+    if (part->eenv_sl != 15) return;
+    part->eenv_count++;
+    return;
 
 esm_dr_check:
     (*count)--;
@@ -8055,9 +8024,7 @@ static void setint(struct pmd *pmd) {
 
 // :6040
 static void silence(struct pmd *pmd) {
-    static const uint8_t fmoff_nef[] = {
-        0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 0xff,
-    };
+    static const uint8_t fmoff_nef[] = {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 0xff};
     static const uint8_t fmoff_ef[] = {0, 1, 4, 5, 8, 9, 12, 13, 0xff};
 #if board2
     sel44(pmd);
@@ -8142,13 +8109,11 @@ static void silence(struct pmd *pmd) {
 #endif
     }
 #if ppz
-    {
-        const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
-        if (drv != NULL) {
-            drv->fifo_interrupt_stop(pmd->user_data);
-            for (uint8_t chan = 0; chan < 8; chan++) {
-                drv->keyoff(chan, pmd->user_data);
-            }
+    const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
+    if (drv != NULL) {
+        drv->fifo_interrupt_stop(pmd->user_data);
+        for (uint8_t chan = 0; chan < 8; chan++) {
+            drv->keyoff(chan, pmd->user_data);
         }
     }
 #endif
@@ -8457,11 +8422,7 @@ void pmd_pause_off(struct pmd *pmd) {
     neiro_reset(pmd, &pmd->parts[part1]);
     pmd->partb = 2;
     neiro_reset(pmd, &pmd->parts[part2]);
-#if !board2
-    if (pmd->fm_effec_flag != 1) {
-#else
-    {
-#endif
+    if (board2 || pmd->fm_effec_flag != 1) {
         pmd->partb = 3;
         neiro_reset(pmd, &pmd->parts[part3]);
         neiro_reset(pmd, &pmd->parts[part3b]);
@@ -8813,8 +8774,7 @@ static void fm_effect_on(struct pmd *pmd, uint8_t efcnum) {
     struct pmd_qq *part = &pmd->part_e;
     memset(part, 0, sizeof(*part));
 
-    uint16_t offset = (uint16_t)(pmd->efcdat[2 * efcnum] |
-                                (pmd->efcdat[2 * efcnum + 1] << 8));
+    uint16_t offset = (uint16_t)(pmd->efcdat[2 * efcnum] | (pmd->efcdat[2 * efcnum + 1] << 8));
     part->address = pmd->efcdat + offset;
     part->leng = 1; // starts on the next count
     part->volume = 108; // FM volume default
@@ -9128,7 +9088,7 @@ static void resident_exit_end(struct pmd *pmd) {
         memset(pmd->tondat, 0, (size_t)pmd->voicedat_lng * 1024);
     }
 
-    // :8399 effect area: 128 little-endian 0100h entries and then 80h.
+    // :8401
     if (pmd->effecdat_lng != 0) {
         for (unsigned i = 0; i < 128; i++) {
             pmd->efcdat[2 * i] = 0x00;
@@ -9294,9 +9254,7 @@ static void int_init(struct pmd *pmd) {
     // required for the direct call (ppz_call_seg >= 2). 1901h forbids removal.
     if (ppz8_check(pmd)) {
         pmd->ppz_call_seg = 1;
-        if (pmd->ppz8->get_irq_level(pmd->user_data) ==
-                (uint8_t)(pmd->int_level + 8) &&
-            pmd->ppz8->fm_int != NULL) {
+        if (pmd->ppz8->get_irq_level(pmd->user_data) == (uint8_t)(pmd->int_level + 8) && pmd->ppz8->fm_int != NULL) {
             pmd->ppz_call_seg = 2;
         }
         pmd->ppz8->set_removal_protection(true, pmd->user_data);
@@ -9860,8 +9818,7 @@ static bool ppz_reset(struct pmd *pmd, const char **cmd, bool from_env) {
         if (ppz8_check(pmd)) {
             // :10204 the same 0410h/0409h negotiation as int_init
             pmd->ppz_call_seg = 1;
-            if (pmd->ppz8->get_irq_level(pmd->user_data) ==
-                    (uint8_t)(pmd->int_level + 8) &&
+            if (pmd->ppz8->get_irq_level(pmd->user_data) == (uint8_t)(pmd->int_level + 8) &&
                 pmd->ppz8->fm_int != NULL) {
                 pmd->ppz_call_seg = 2;
             }
@@ -10139,32 +10096,27 @@ static bool pcmstore(struct pmd *pmd, const uint8_t *data) {
     if (pmd->adpcm_wait == 0) {
         // ADRAMCHK.ASM:210 high-speed
         (void)inb(pmd, port1);
-        while (inb(pmd, port1) & 0x80) {
-        }
+        while (inb(pmd, port1) & 0x80) ;
         outb(pmd, port1, 8); // PCMDAT
         _waitP(pmd);
         for (; count != 0; count--) {
             outb(pmd, port2, *data++);
-            while ((inb(pmd, port1) & 0x08) == 0) { // BRDY
-            }
+            while ((inb(pmd, port1) & 0x08) == 0) ; // BRDY
         }
     } else if (pmd->adpcm_wait == 1) {
         // ADRAMCHK.ASM:179 medium speed
         (void)inb(pmd, port1);
-        while (inb(pmd, port1) & 0x80) {
-        }
+        while (inb(pmd, port1) & 0x80) ;
         outb(pmd, port1, 8); // PCMDAT
         for (; count != 0; count--) {
             _waitP(pmd);
             outb(pmd, port2, *data++);
-            while ((inb(pmd, port1) & 0x08) == 0) { // BRDY
-            }
+            while ((inb(pmd, port1) & 0x08) == 0) ; // BRDY
         }
     } else {
         // ADRAMCHK.ASM:116 low speed
         for (; count != 0; count--) {
-            while (inb(pmd, port1) & 0x80) {
-            }
+            while (inb(pmd, port1) & 0x80) ;
             outb(pmd, port1, 8); // PCMDAT
             _waitP(pmd);
             outb(pmd, port2, *data++);
@@ -10178,8 +10130,7 @@ static bool pcmstore(struct pmd *pmd, const uint8_t *data) {
                 }
             }
 
-            while (inb(pmd, port1) & 0x80) {
-            }
+            while (inb(pmd, port1) & 0x80) ;
             outb(pmd, port1, 0x10);
             _waitP(pmd);
             outb(pmd, port2, 0x80); // BRDY reset
@@ -10216,15 +10167,12 @@ static void pcmread(struct pmd *pmd, uint8_t *data) {
 
     uint16_t port1 = pmd->fm2_port1;
     for (unsigned count = 0; count < 32; count++) {
-        while (inb(pmd, port1) & 0x80) {
-        }
+        while (inb(pmd, port1) & 0x80) ;
         outb(pmd, port1, 8);
         (void)inb(pmd, port1);
-        while ((inb(pmd, port1) & 0x08) == 0) { // BRDY
-        }
+        while ((inb(pmd, port1) & 0x08) == 0) ; // BRDY
         (void)inb(pmd, port1);
-        while (inb(pmd, port1) & 0x80) {
-        }
+        while (inb(pmd, port1) & 0x80) ;
         *data++ = inb(pmd, pmd->fm2_port2);
         opnset46(pmd, 0x1080);
     }
@@ -10235,8 +10183,7 @@ static void pcmread(struct pmd *pmd, uint8_t *data) {
 // Reads one byte through the ADPCM data register. The original calls this
 // twice after the transfer setup, discarding both reads.
 static void pget(struct pmd *pmd) {
-    while (inb(pmd, pmd->fm2_port1) & 0x80) {
-    }
+    while (inb(pmd, pmd->fm2_port1) & 0x80) ;
     outb(pmd, pmd->fm2_port1, 8);
     _waitP(pmd);
     (void)inb(pmd, pmd->fm2_port2);
