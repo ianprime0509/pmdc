@@ -1,0 +1,12 @@
+; Output: ENV1.M
+; Console: ENV1.OUT
+; PMDMML.MAN §8-1-1, §8-2
+
+#Title ENV1
+#Option /v/c
+
+; §8-1-1 Format 1: AL, DD, SR, RR. The first note decays by two volume
+; steps and the second rises by three; EX0 is the default tempo-dependent
+; speed. q8 keys each note off twelve ticks before its length ends.
+G E2,-2,2,1 v13 q8 l4 c ;
+G E1,3,3,2 v8 q8 l4 d ;

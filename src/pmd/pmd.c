@@ -2630,8 +2630,10 @@ static void otodasim(struct pmd *pmd, struct pmd_qq *part) {
         pitch = sum > 0xffff ? 0xffff : (uint16_t)sum;
     }
 #if ademu
+    // BUG: PCMDRVE.ASM:703-705 moves the corrected pitch to CX, but PPZ8's
+    // AH=0Bh entry reads DX, which still holds the detune/LFO delta.
     const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
-    if (drv != NULL) drv->set_tone(7, pitch, pmd->user_data);
+    if (drv != NULL) drv->set_tone(7, (uint16_t)delta, pmd->user_data);
 #else
     opnset46(pmd, (uint16_t)((0x09 << 8) | (uint8_t)pitch));
     opnset46(pmd, (uint16_t)((0x0a << 8) | (uint8_t)(pitch >> 8)));

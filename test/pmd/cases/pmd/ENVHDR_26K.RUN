@@ -1,0 +1,10 @@
+; Driver: pmd
+; Board: 26K
+; Chip: YM2203
+
+main /C
+load ../fixtures/ENVHDR.M
+mstart
+status
+run b 60
+status

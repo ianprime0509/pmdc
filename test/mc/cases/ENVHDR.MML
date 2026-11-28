@@ -1,0 +1,12 @@
+; Output: ENVHDR.M
+; Console: ENVHDR.OUT
+; PMDMML.MAN §2-18, §8-2
+
+#Title ENVHDR
+#Option /v/c
+#Envelopespeed Extend
+
+; #Envelopespeed inserts EX1 at the head of every part; the second note
+; overrides it with EX0.
+G E1,-2,2,1 v13 q8 l4 c ;
+G EX0 E1,3,3,2 v8 q8 l4 d ;

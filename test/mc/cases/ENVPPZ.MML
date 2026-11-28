@@ -1,0 +1,14 @@
+; Output: ENVPPZ.M
+; Console: ENVPPZ.OUT
+; PMDMML.MAN §2-25, §8-1-1, §8-1-2, §8-2
+
+#Title ENVPPZ
+#Option /v/c
+#PPZExtend LM
+
+; PPZ8 extension parts use the same software envelope. Part L exercises
+; format 1 with both speeds, part M format 2.
+L E2,-2,2,1 v10 q8 l2 c ;
+L EX1 E1,3,3,2 v8 q8 l2 d ;
+M E31,20,10,8,4 v15 q8 l2 e ;
+M E20,15,8,10,2,5 v15 q8 l2 f ;

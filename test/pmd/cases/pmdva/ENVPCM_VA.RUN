@@ -1,0 +1,11 @@
+; Driver: pmdva
+; Board: VA
+; Chip: YM2608
+
+main /C
+loadadpcm ../fixtures/ADPCM.ADP
+load ../fixtures/ENVPCM.M
+mstart
+status
+run b 200
+status

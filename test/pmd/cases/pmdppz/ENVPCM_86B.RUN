@@ -1,0 +1,12 @@
+; Driver: pmdppz
+; Board: 86B
+; Chip: YM2608
+; Drivers: ppz8
+
+main /C
+loadadpcm ../fixtures/ADPCM.ADP
+load ../fixtures/ENVPCM.M
+mstart
+status
+run b 200
+status

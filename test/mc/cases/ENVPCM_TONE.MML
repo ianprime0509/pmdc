@@ -1,0 +1,12 @@
+; Output: ENVPCM_TONE.M
+; Console: ENVPCM_TONE.OUT
+; PMDMML.MAN §7-1, §8-1-1
+
+#Title ENVPCM_TONE
+#Option /v/c
+
+; PCMDRVE.ASM:703-705 puts the corrected pitch in CX, but PPZ8's AH=0Bh
+; entry reads DX, which still holds the detune/LFO delta, so the original
+; sounds that delta as the tone. The two notes make it positive and negative.
+J @0 D10 E1,-2,2,1 V127 q8 l2 c ;
+J @0 D-5 E1,3,3,2 V64 q8 l2 d ;
