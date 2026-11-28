@@ -1374,11 +1374,11 @@ static bool soft_env(struct pmd *pmd, struct pmd_qq *part);
 // :5778
 static bool soft_env_main(struct pmd_qq *part);
 // :5789
-static void soft_env_sub(struct pmd_qq *part, uint8_t *value);
+static void soft_env_sub(struct pmd_qq *part);
 // :5835
 static bool ext_ssgenv_main(struct pmd_qq *part);
 // :5849
-static void esm_sub(struct pmd_qq *part, uint8_t *count, uint8_t *value);
+static void esm_sub(struct pmd_qq *part, uint8_t count);
 // :5967
 static void fadeout(struct pmd *pmd);
 // :6005
@@ -7839,14 +7839,14 @@ static void lfoinit_main(struct pmd_qq *part) {
 // :5761
 static bool soft_env(struct pmd *pmd, struct pmd_qq *part) {
     if ((part->extendmode & 4) != 0) {
-        uint8_t count = (uint8_t)(pmd->TimerAtime - pmd->lastTimerAtime);
+        uint8_t count = pmd->TimerAtime - pmd->lastTimerAtime;
         if (count == 0) return false;
-        uint8_t changed = 0;
+        bool changed = false;
         do {
-            if (soft_env_main(part)) changed = 1;
+            if (soft_env_main(part)) changed = true;
             count--;
         } while (count != 0);
-        return changed != 0;
+        return changed;
     }
     return soft_env_main(part);
 }
@@ -7855,45 +7855,43 @@ static bool soft_env(struct pmd *pmd, struct pmd_qq *part) {
 static bool soft_env_main(struct pmd_qq *part) {
     if (part->envf == 0xff) return ext_ssgenv_main(part);
     uint8_t old = part->penv;
-    soft_env_sub(part, &old);
+    soft_env_sub(part);
     return old != part->penv;
 }
 
 // :5789
-static void soft_env_sub(struct pmd_qq *part, uint8_t *value) {
-    (void)value;
+static void soft_env_sub(struct pmd_qq *part) {
     if (part->envf == 0) {
-        // Attack
+        // :5792 Attack
         part->pat--;
         if (part->pat != 0) return;
         part->envf = 1;
         part->penv = part->pv2;
-        return;
+    } else if (part->envf != 2) {
+        // :5805 Decay
+        if (part->pr1 == 0) return;
+        part->pr1--;
+        if (part->pr1 != 0) return;
+        part->pr1 = part->pr1b;
+        part->penv--;
+        // :5816
+        if (part->penv >= (uint8_t)-15 || part->penv < 15) return;
+        part->penv = (uint8_t)-15;
+    } else {
+        // :5822 Release
+        if (part->pr2 == 0) {
+            // :5826 -> :5820
+            part->penv = (uint8_t)-15;
+            return;
+        }
+        part->pr2--;
+        if (part->pr2 != 0) return;
+        part->pr2 = part->pr2b;
+        part->penv--;
+        // :5832 -> :5816
+        if (part->penv >= (uint8_t)-15 || part->penv < 15) return;
+        part->penv = (uint8_t)-15;
     }
-    if (part->envf == 2) goto se3;
-
-    // Decay
-    if (part->pr1 == 0) return;
-    part->pr1--;
-    if (part->pr1 != 0) return;
-    part->pr1 = part->pr1b;
-    part->penv--;
-
-se4:
-    if (part->penv >= (uint8_t)-15) return;
-    if (part->penv < 15) return;
-se5:
-    part->penv = (uint8_t)-15;
-    return;
-
-se3:
-    // Release
-    if (part->pr2 == 0) goto se5;
-    part->pr2--;
-    if (part->pr2 != 0) return;
-    part->pr2 = part->pr2b;
-    part->penv--;
-    goto se4;
 }
 
 // :5835
@@ -7901,107 +7899,85 @@ static bool ext_ssgenv_main(struct pmd_qq *part) {
     uint8_t count = part->eenv_count;
     if (count == 0) return false;
     uint8_t old = part->eenv_volume;
-    uint8_t volume = part->eenv_volume;
-    esm_sub(part, &count, &volume);
+    esm_sub(part, count);
     return old != part->eenv_volume;
 }
 
 // :5849
-// TODO: this logic could be easily refactored to avoid gotos
-static void esm_sub(struct pmd_qq *part, uint8_t *count, uint8_t *value) {
-    (void)value;
-    (*count)--;
-    if (*count != 0) goto esm_dr_check;
-
-    // Attack Rate
-    uint8_t rate = (uint8_t)(part->eenv_arc - 1);
-    if ((rate & 0x80) != 0) {
-        // :5874
-        if (part->eenv_ar == 0) return;
-        part->eenv_arc++;
-        return;
-    }
-    rate++;
-    part->eenv_volume = (uint8_t)(part->eenv_volume + rate);
-    if (part->eenv_volume < 15) {
-        part->eenv_arc = (uint8_t)(part->eenv_ar - 16);
-        return;
-    }
-    part->eenv_volume = 15;
-    part->eenv_count++;
-    if (part->eenv_sl != 15) return;
-    part->eenv_count++;
-    return;
-
-esm_dr_check:
-    (*count)--;
-    if (*count != 0) goto esm_sr_check;
-
-    // Decay Rate
-    {
-        uint8_t rate = (uint8_t)(part->eenv_drc - 1);
-        if ((rate & 0x80) != 0) goto drc_count_check;
+static void esm_sub(struct pmd_qq *part, uint8_t count) {
+    if (--count == 0) {
+        // :5853 Attack Rate
+        uint8_t rate = part->eenv_arc - 1;
+        if ((rate & 0x80) != 0) {
+            // :5874
+            if (part->eenv_ar != 0) part->eenv_arc++;
+            return;
+        }
         rate++;
-        uint8_t volume = (uint8_t)(part->eenv_volume - rate);
+        part->eenv_volume += rate;
+        if (part->eenv_volume < 15) {
+            part->eenv_arc = part->eenv_ar - 16;
+            return;
+        }
+        part->eenv_volume = 15;
+        part->eenv_count++;
+        if (part->eenv_sl == 15) part->eenv_count++;
+        return;
+    }
+
+    if (--count == 0) {
+        // :5883 Decay Rate
+        uint8_t rate = part->eenv_drc - 1;
+        if ((rate & 0x80) != 0) {
+            // :5906
+            if (part->eenv_dr == 0) return;
+            part->eenv_drc++;
+            return;
+        }
+        rate++;
+        uint8_t volume = part->eenv_volume - rate;
         bool borrow = part->eenv_volume < rate;
         part->eenv_volume = volume;
-        if (borrow) goto dr_slset;
-        if (part->eenv_volume < part->eenv_sl) goto dr_slset;
-        uint8_t scaled = (uint8_t)(part->eenv_dr - 16);
-        if ((scaled & 0x80) != 0) scaled = (uint8_t)(scaled + scaled);
+        if (borrow || part->eenv_volume < part->eenv_sl) {
+            // :5902
+            part->eenv_volume = part->eenv_sl;
+            part->eenv_count++;
+            return;
+        }
+        uint8_t scaled = part->eenv_dr - 16;
+        if ((scaled & 0x80) != 0) scaled *= 2;
         part->eenv_drc = scaled;
         return;
-dr_slset:
-        part->eenv_volume = part->eenv_sl;
-        part->eenv_count++;
-        return;
-drc_count_check:
-        if (part->eenv_dr == 0) return;
-        part->eenv_drc++;
-        return;
     }
 
-esm_sr_check:
-    (*count)--;
-    if (*count != 0) goto esm_rr;
-
-    // Sustain Rate
-    {
-        uint8_t rate = (uint8_t)(part->eenv_src - 1);
-        if ((rate & 0x80) != 0) goto src_count_check;
-        rate++;
-        uint8_t volume = (uint8_t)(part->eenv_volume - rate);
-        if (part->eenv_volume < rate) {
-            part->eenv_volume = 0;
-        } else {
-            part->eenv_volume = volume;
+    if (--count == 0) {
+        // :5915 Sustain Rate
+        uint8_t rate = part->eenv_src - 1;
+        if ((rate & 0x80) != 0) {
+            // :5933
+            if (part->eenv_sr == 0) return;
+            part->eenv_src++;
+            return;
         }
-        uint8_t scaled = (uint8_t)(part->eenv_sr - 16);
-        if ((scaled & 0x80) != 0) scaled = (uint8_t)(scaled + scaled);
+        rate++;
+        part->eenv_volume = part->eenv_volume >= rate ? part->eenv_volume - rate : 0;
+        uint8_t scaled = part->eenv_sr - 16;
+        if ((scaled & 0x80) != 0) scaled *= 2;
         part->eenv_src = scaled;
         return;
-src_count_check:
-        if (part->eenv_sr == 0) return;
-        part->eenv_src++;
-        return;
     }
 
-esm_rr:
-    // Release Rate
-    {
-        uint8_t rate = (uint8_t)(part->eenv_rrc - 1);
-        if ((rate & 0x80) != 0) goto rrc_count_check;
-        rate++;
-        uint8_t volume = (uint8_t)(part->eenv_volume - rate);
-        if (part->eenv_volume < rate) part->eenv_volume = 0;
-        else part->eenv_volume = volume;
-        part->eenv_rrc = (uint8_t)((part->eenv_rr + part->eenv_rr) - 16);
-        return;
-rrc_count_check:
+    // :5940 Release Rate
+    uint8_t rate = part->eenv_rrc - 1;
+    if ((rate & 0x80) != 0) {
+        // :5956
         if (part->eenv_rr == 0) return;
         part->eenv_rrc++;
         return;
     }
+    rate++;
+    part->eenv_volume = part->eenv_volume >= rate ? part->eenv_volume - rate : 0;
+    part->eenv_rrc = part->eenv_rr + part->eenv_rr - 16;
 }
 
 // :5967
