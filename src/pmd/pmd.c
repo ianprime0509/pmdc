@@ -1510,10 +1510,35 @@ static const struct pmd_option status_option[] = {
 void pmd_init(struct pmd *pmd) {
 #define lengthof(arr) (sizeof((arr)) / sizeof((arr)[0]))
 
-    // :10567
-    static_assert(lengthof(default_mes_int) <= lengthof(pmd->mes_int), "mes_int is too small for default_mes_int");
-    // :10578
-    static_assert(lengthof(default_mes_ongen1) <= lengthof(pmd->mes_ongen1), "mes_ongen1 is too small for default_mes_ongen1");
+#if board2 && pcm
+    // PCMDRV86.ASM:1387
+    pmd->play86_flag = 0;
+    pmd->trans_flag = 0;
+    pmd->start_ofs = 0;
+    pmd->start_ofs2 = 0;
+    pmd->size1 = 0;
+    pmd->size2 = 0;
+    pmd->_start_ofs = 0;
+    pmd->_start_ofs2 = 0;
+    pmd->_size1 = 0;
+    pmd->_size2 = 0;
+    pmd->addsize1 = 0;
+    pmd->addsize2 = 0;
+    pmd->addsizew = 0;
+    pmd->repeat_ofs = 0;
+    pmd->repeat_ofs2 = 0;
+    pmd->repeat_size1 = 0;
+    pmd->repeat_size2 = 0;
+    pmd->release_ofs = 0;
+    pmd->release_ofs2 = 0;
+    pmd->release_size1 = 0;
+    pmd->release_size2 = 0;
+    pmd->repeat_flag = 0;
+    pmd->release_flag1 = 0;
+    pmd->release_flag2 = 0;
+    pmd->pcm86_pan_flag = 0;
+    pmd->pcm86_pan_dat = 0;
+#endif
 
     // :8080
     pmd->rhyvol = 0x3c;
@@ -1551,138 +1576,27 @@ void pmd_init(struct pmd *pmd) {
     }
     pmd->part_data_table[max_part1] = &pmd->part_e;
 
-#if board2 && adpcm && !ademu
+#if board2
+#if adpcm && !ademu
     // :8357
-    memset(&pmd->pcm_table.adpcm_data, 0, sizeof(pmd->pcm_table.adpcm_data));
     pmd->pcm_table.adpcm_data.pcmends = 0x26;
+    memset(pmd->pcm_table.adpcm_data.pcmadrs, 0, sizeof(pmd->pcm_table.adpcm_data.pcmadrs));
+    memset(pmd->pcm_table.adpcm_data.pcmfilename, 0, sizeof(pmd->pcm_table.adpcm_data.pcmfilename));
 #endif
-#if board2 && pcm
+#if pcm
     // :8363
-    memset(&pmd->pcm_table.pcm86, 0, sizeof(pmd->pcm_table.pcm86));
-    // PCMDRV86.ASM:1387
-    pmd->play86_flag = 0;
-    pmd->trans_flag = 0;
-    pmd->start_ofs = 0;
-    pmd->start_ofs2 = 0;
-    pmd->size1 = 0;
-    pmd->size2 = 0;
-    pmd->_start_ofs = 0;
-    pmd->_start_ofs2 = 0;
-    pmd->_size1 = 0;
-    pmd->_size2 = 0;
-    pmd->addsize1 = 0;
-    pmd->addsize2 = 0;
-    pmd->addsizew = 0;
-    pmd->repeat_ofs = 0;
-    pmd->repeat_ofs2 = 0;
-    pmd->repeat_size1 = 0;
-    pmd->repeat_size2 = 0;
-    pmd->release_ofs = 0;
-    pmd->release_ofs2 = 0;
-    pmd->release_size1 = 0;
-    pmd->release_size2 = 0;
-    pmd->repeat_flag = 0;
-    pmd->release_flag1 = 0;
-    pmd->release_flag2 = 0;
-    pmd->pcm86_pan_flag = 0;
-    pmd->pcm86_pan_dat = 0;
+    pmd->pcm_table.pcm86.base = NULL;
+    memset(pmd->pcm_table.pcm86.pcmadrs, 0, sizeof(pmd->pcm_table.pcm86.pcmadrs));
 #endif
-
-    // :8481
-    // Option defaults.
-    pmd->mmldat_lng = mdata_def;
-    pmd->voicedat_lng = voice_def;
-    pmd->effecdat_lng = effect_def;
-    pmd->key_check = key_def;
-    pmd->fm_voldown = fmvd_init;
-    pmd->_fm_voldown = fmvd_init;
-    pmd->ssg_voldown = 0;
-    pmd->_ssg_voldown = 0;
-    pmd->pcm_voldown = 0;
-    pmd->_pcm_voldown = 0;
-    pmd->ppz_voldown = 0;
-    pmd->_ppz_voldown = 0;
-    pmd->rhythm_voldown = 0;
-    pmd->_rhythm_voldown = 0;
-    pmd->kp_rhythm_flag = -1;
-
-    // :8497
-    pmd->rshot_bd = 0;
-    pmd->rshot_sd = 0;
-    pmd->rshot_sym = 0;
-    pmd->rshot_hh = 0;
-    pmd->rshot_tom = 0;
-    pmd->rshot_rim = 0;
-    pmd->rdump_bd = 0;
-    pmd->rdump_sd = 0;
-    pmd->rdump_sym = 0;
-    pmd->rdump_hh = 0;
-    pmd->rdump_tom = 0;
-    pmd->rdump_rim = 0;
-
-    // :8501
-    memset(pmd->parts, 0, max_part1 * sizeof(pmd->parts[0]));
-
-    // :8505
-    pmd->disint = 0;
-    pmd->rescut_cant = 0;
-    pmd->adpcm_wait = 0;
-    pmd->pcm86_vol = 0;
-    pmd->_pcm86_vol = 0;
-    // :8510
-    pmd->fade_stop_flag = 1;
-    pmd->ppsdrv_flag = -1;
-    // :8512
-#if va
-    pmd->grph_sp_key = 0x80;
-    pmd->rew_sp_key = 0x40;
-    pmd->esc_sp_key = 0x80;
-#else
-    pmd->grph_sp_key = 0x10;
-    pmd->rew_sp_key = 0x01;
-    pmd->esc_sp_key = 0x10;
-    pmd->port_sel = -1;
 #endif
-    // :8522
-    pmd->ff_tempo = 250;
-    pmd->music_flag = 0;
-    pmd->message_flag = 1;
-
-    // :8639
-    // Module, voice, and effect data area layout.
-    pmd->mmlbuf = pmd->dataarea + 1;
+    // :8377
     memcpy(pmd->dataarea, empty_dataarea, sizeof(empty_dataarea));
-    pmd->tondat = pmd->dataarea + pmd->mmldat_lng * 1024;
-    pmd->efcdat = pmd->tondat + pmd->voicedat_lng * 1024;
-
-    // :8663
-    pmd->fmint = (struct pmd_int_handler){0};
-    pmd->efcint = (struct pmd_int_handler){0};
-    pmd->intfook_flag = 0;
-    pmd->skip_flag = 0;
-    pmd->effon = 0;
-    // :8063 The effect driver starts enabled. The original relies on the
-    // resident image being zeroed here.
-    pmd->effflag = 0;
-    pmd->effadr = NULL;
-    pmd->effcnt = 0;
-    pmd->eswthz = 0;
-    pmd->eswtst = 0;
-    pmd->eswnhz = 0;
-    pmd->eswnst = 0;
-    pmd->eswnct = 0;
-    pmd->hosei_flag = 0;
-    pmd->last_shot_data = 0;
-    pmd->fm_effec_flag = 0;
-    pmd->pcmflag = 0;
-    // :8673
-    pmd->psgefcnum = -1;
-    pmd->fm_effec_num = -1;
-    pmd->pcm_effec_num = -1;
 
     // :10567
+    static_assert(lengthof(default_mes_int) <= lengthof(pmd->mes_int), "mes_int is too small for default_mes_int");
     memcpy(pmd->mes_int, default_mes_int, sizeof(default_mes_int));
     // :10578
+    static_assert(lengthof(default_mes_ongen1) <= lengthof(pmd->mes_ongen1), "mes_ongen1 is too small for default_mes_ongen1");
     memcpy(pmd->mes_ongen1, default_mes_ongen1, sizeof(default_mes_ongen1));
 
 #undef lengthof
@@ -9106,19 +9020,19 @@ static bool _set_option(struct pmd *pmd, const struct pmd_option *table, const c
 }
 
 // :8604
-// The original counts the resident size in 64-byte paragraphs and compares it
-// against the largest MCB block it can get. The host owns the memory, so the
-// resident data area itself is the bound: the largest allowed configuration
-// ends exactly at the end of dataarea. This check must stay unconditional,
-// because the 40KB limit at :8582 only runs for a command line, while PMDOPT
-// can request buffers that do not fit.
 static void memchk_init(struct pmd *pmd) {
     unsigned paragraphs = (unsigned)pmd->mmldat_lng * 64;
     paragraphs += (unsigned)pmd->voicedat_lng * 64;
     paragraphs += (unsigned)pmd->effecdat_lng * 64;
+    // The size of our dataarea takes the place of the MCB segment size here.
     if (paragraphs > sizeof(pmd->dataarea) / 16) {
         pmderr_main(pmd, pmderror_mes7);
     }
+
+    // :8639
+    pmd->mmlbuf = pmd->dataarea + 1;
+    pmd->tondat = pmd->dataarea + pmd->mmldat_lng * 1024;
+    pmd->efcdat = pmd->tondat + pmd->voicedat_lng * 1024;
 }
 
 #if !va
@@ -10205,8 +10119,64 @@ void pmd_resident_main(struct pmd *pmd, char *cmdline) {
     // :8390
     print_mes(pmd, mes_title);
 
-    // :8481 The option defaults, the empty data area, the rhythm shot flags,
-    // the part work areas, and the interrupt/effect state come from pmd_init.
+    // :8481
+    pmd->mmldat_lng = mdata_def;
+    pmd->voicedat_lng = voice_def;
+    pmd->effecdat_lng = effect_def;
+    pmd->key_check = key_def;
+    pmd->fm_voldown = fmvd_init;
+    pmd->_fm_voldown = fmvd_init;
+    pmd->ssg_voldown = 0;
+    pmd->_ssg_voldown = 0;
+    pmd->pcm_voldown = 0;
+    pmd->_pcm_voldown = 0;
+    pmd->ppz_voldown = 0;
+    pmd->_ppz_voldown = 0;
+    pmd->rhythm_voldown = 0;
+    pmd->_rhythm_voldown = 0;
+    pmd->kp_rhythm_flag = -1;
+
+    // :8497
+    pmd->rshot_bd = 0;
+    pmd->rshot_sd = 0;
+    pmd->rshot_sym = 0;
+    pmd->rshot_hh = 0;
+    pmd->rshot_tom = 0;
+    pmd->rshot_rim = 0;
+    pmd->rdump_bd = 0;
+    pmd->rdump_sd = 0;
+    pmd->rdump_sym = 0;
+    pmd->rdump_hh = 0;
+    pmd->rdump_tom = 0;
+    pmd->rdump_rim = 0;
+
+    // :8501
+    memset(pmd->parts, 0, max_part1 * sizeof(pmd->parts[0]));
+
+    // :8505
+    pmd->disint = 0;
+    pmd->rescut_cant = 0;
+    pmd->adpcm_wait = 0;
+    pmd->pcm86_vol = 0;
+    pmd->_pcm86_vol = 0;
+    // :8510
+    pmd->fade_stop_flag = 1;
+    pmd->ppsdrv_flag = -1;
+    // :8512
+#if va
+    pmd->grph_sp_key = 0x80;
+    pmd->rew_sp_key = 0x40;
+    pmd->esc_sp_key = 0x80;
+#else
+    pmd->grph_sp_key = 0x10;
+    pmd->rew_sp_key = 0x01;
+    pmd->esc_sp_key = 0x10;
+    pmd->port_sel = -1;
+#endif
+    // :8522
+    pmd->ff_tempo = 250;
+    pmd->music_flag = 0;
+    pmd->message_flag = 1;
 
     // :8517
     fm_check(pmd);
@@ -10220,7 +10190,7 @@ void pmd_resident_main(struct pmd *pmd, char *cmdline) {
     }
 
     // :8569
-    if (*cmdline != '\0') {
+    if (*cmdline != 0) {
         (void)set_option(pmd, resident_option, cmdline, false);
 
         // :8582 At least 1KB of music data and at most 40KB for the three
@@ -10233,7 +10203,7 @@ void pmd_resident_main(struct pmd *pmd, char *cmdline) {
         if (total > 0xff) pmderr_main(pmd, pmderror_mes3);
         if (total >= 41) pmderr_main(pmd, pmderror_mes3);
 
-        // :8596 resmes_set writes the "PMD ver." marker into the PSP command
+        // :8587 resmes_set writes the "PMD ver." marker into the PSP command
         // tail for the resident check; the host's lifecycle replaces that
         // check.
     }
@@ -10241,12 +10211,16 @@ void pmd_resident_main(struct pmd *pmd, char *cmdline) {
     // :8604
     memchk_init(pmd);
 
-    // :8639
-    // The resident_size bookkeeping is folded into memchk_init; the host owns
-    // the allocation.
-    pmd->mmlbuf = pmd->dataarea + 1;
-    pmd->tondat = pmd->dataarea + pmd->mmldat_lng * 1024;
-    pmd->efcdat = pmd->tondat + pmd->voicedat_lng * 1024;
+    // :8663
+    pmd->fmint = (struct pmd_int_handler){0};
+    pmd->efcint = (struct pmd_int_handler){0};
+    pmd->intfook_flag = 0;
+    pmd->skip_flag = 0;
+    pmd->effon = 0;
+    // :8673
+    pmd->psgefcnum = -1;
+    pmd->fm_effec_num = -1;
+    pmd->pcm_effec_num = -1;
 
     if (pmd->board != 0) {
         // :8687
