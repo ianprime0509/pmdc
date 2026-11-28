@@ -1,0 +1,47 @@
+; Output: LFO_DEPTH.M
+; Console: LFO_DEPTH.OUT
+; PMDMML.MAN §9-6, §9-7
+#Title LFO_DEPTH
+#Option /v/c
+
+; MP is a one-shot rising/falling LFO: MA depth,speed,depthA,255 plus *1. The
+; delay defaults to 0 and the speed to 1; lN converts a delay to ticks.
+A @1 v15 l4 MP-8 c
+A l4 MP+8,8 d
+A l4 MP-8,l8,2 e
+A l4 MP+8,4,2 f
+A l4 MPB-8,4 g
+A l4 *B1 a
+A l4 MPA+8,4 b
+A l4 MP-127 c
+A l4 MP+127 d
+; The manual warns that MP is only well-defined with the triangle and saw
+; waveforms, but the driver still runs the configured one.
+A l4 MW1 MP-8 e
+A l4 MW2 MP+8 f
+A l4 MW3 MP-8 g
+A l4 MW5 MP-128 a
+A l4 MW5 MP+127 b
+A l4 MW6 MP-8 c
+; MD modulates depthA every LFO cycle: speed, signed depth, repeat count.
+A l4 M0,1,8,2 MW0 *1 MD2,1,10 c
+A l4 MD1,-1 d
+A l4 MD0 e
+A l4 MD0,5 f
+A l4 MD3,2,4 g
+A l4 MDA2,1 b
+A l4 MDB1,-1 a
+A l4 M0,1,8,2 MW1 *1 MD2,1 b
+A l4 MD2,2,3 c
+; md_inc clamps the step at the signed 8-bit boundary; push both sides with
+; depthA and the MD delta.
+A l4 M0,1,127,2 MW2 *1 MD1,127 d
+A l4 MD1,1 e
+A l4 MD1,-128 f
+A l4 M0,1,-128,2 MW2 *1 MD1,1 g
+A l4 MD1,-128 a
+A l4 M0,1,127,2 MW0 *1 MD1,127 b
+A l4 MD1,-128 c
+; MDB's high-bit counter form drives LFO2's count.
+A l4 MB0,1,127,2 MWB2 *B1 MDB1,127,4 d
+A l4 MDB1,127,127 e

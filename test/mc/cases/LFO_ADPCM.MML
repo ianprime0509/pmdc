@@ -1,0 +1,25 @@
+; Output: LFO_ADPCM.M
+; Console: LFO_ADPCM.OUT
+; PMDMML.MAN §9-1, §9-2, §9-3, §9-5, §9-6, §9-7
+#Title LFO_ADPCM
+#Option /v/c
+
+; The ADPCM part runs the software LFO through PCMDRV.ASM: pitch changes the
+; tone registers and volume the volume register. The voice table comes from
+; the ADPCM.ADP fixture the trace test loads.
+J @0 V255 l8 M0,1,8,2 MW0 *1 c
+J l8 M0,1,8,2 MW1 *1 d
+J l8 M0,1,8,2 MW2 *1 e
+J l8 M0,1,8,2 MW3 *1 f
+J l8 M0,1,8,2 MW4 *1 g
+J l8 M0,1,8,2 MW5 *1 a
+J l8 M0,1,8,2 MW6 *1 b
+J l8 M0,1,8,2 MW0 *2 c
+J l8 M0,1,8,2 MW0 *3 d
+J l8 M0,1,8,2 MW0 *A1,B2 e
+J l8 M0,1,8,2 MW0 *5 f
+J l8 M0,1,8,2 MW0 *6 g
+J l8 M0,1,8,2 MW0 *7 a
+J l8 MX1 M0,1,8,2 MW0 *1 b
+J l8 MP-8 c
+J l8 M0,1,8,2 MW0 *1 MD2,1 d

@@ -1,0 +1,14 @@
+; Driver: pmd
+; Board: 26K
+; Chip: YM2203
+
+main /C
+load ../fixtures/LFO_WAVE.M
+mstart
+status
+run b 200
+mstop
+mstart
+status
+run b 200
+status

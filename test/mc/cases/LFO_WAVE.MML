@@ -1,0 +1,27 @@
+; Output: LFO_WAVE.M
+; Console: LFO_WAVE.OUT
+; PMDMML.MAN §9-1-1, §9-1-2, §9-1-3, §9-1-4, §9-1-5, §9-1-6, §9-1-7, §9-2
+#Title LFO_WAVE
+#Option /v/c
+
+; One note per software LFO waveform. MA0,1,4,2 is delay 0, speed 1,
+; depthA 4, depthB 2; *1 turns LFO1 on for pitch.
+A @1 v15 l8 MA0,1,4,2 MW0 *1 c
+A l8 MA0,1,4,2 MW1 *1 d
+A l8 MA0,1,4,2 MW2 *1 e
+A l8 MA0,1,4,2 MW3 *1 f
+A l8 MA0,1,4,2 MW4 *1 g
+A l8 MA0,1,4,2 MW5 *1 a
+A l8 MA0,1,4,2 MW6 *1 b
+; The second LFO has its own parameters and waveform (MB, MWB). B1 enables
+; its pitch path, A1 the first LFO's.
+A l8 MB0,1,4,2 MWA0 MWB2 *A1,B1 c
+A l8 M0,1,4,2 MW1 *A1,B1 d
+; Waveform values past the documented 0-6 range select the random default.
+A l8 M0,1,4,2 MW7 *1 e
+A l8 M0,1,4,2 MW255 *1 f
+; Speed and time boundaries: speed 0 and 255, depthA 0, depthB infinite.
+A l8 M0,0,4,2 MW0 *1 g
+A l8 M0,255,4,2 MW0 *1 a
+A l8 M0,1,0,2 MW0 *1 b
+A l8 M0,1,4,255 MW0 *1 c

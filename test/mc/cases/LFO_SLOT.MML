@@ -1,0 +1,31 @@
+; Output: LFO_SLOT.M
+; Console: LFO_SLOT.OUT
+; PMDMML.MAN §9-4
+#Title LFO_SLOT
+#Option /v/c
+
+; MM/MMA/MMB restrict the slots a volume LFO modulates. MM0 is the default:
+; the carrier slots (and, for pitch, every slot) are affected.
+A @1 v15 l8 M0,1,4,2 *2 c
+A MM1 d
+A MM2 e
+A MM4 f
+A MM8 g
+A MM3 a
+A MM10 b
+A MM15 c
+A MM0 d
+; FM3's special mode applies the LFO per selected slot for both pitch and
+; volume; both LFOs run on the same note.
+C @1 v15 l8 M0,1,4,2 MB0,1,4,2 *3 c
+C MM15 MMA15 MMB15 d
+C MM0 MMA0 MMB0 e
+C MM10 MMA10 MMB0 f
+; LFO2's *B and MMA/MMB forms also run ch3_setting while LFO2 is selected.
+C @1 l8 M0,1,4,2 MB0,1,4,2 *B1 g
+C *A2 a
+C *B3 b
+C @2 c
+C @5 d
+C MMB3 e
+C MMA7 f
