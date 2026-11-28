@@ -588,6 +588,7 @@ static void check_output_contains(const char *needle, int line) {
 // :8378
 static void test_empty_dataarea(void) {
     struct pmd *pmd = new_pmd();
+    pmd_resident_main(pmd, "");
     CHECK_EQ(sizeof(pmd->dataarea), 40 * 1024);
     CHECK(pmd->mmlbuf == pmd->dataarea + 1);
     // dataarea[0] is the version/system byte read as -1[mmlbuf].
@@ -607,6 +608,7 @@ static void test_empty_dataarea(void) {
 // :8642
 static void test_buffer_layout(void) {
     struct pmd *pmd = new_pmd();
+    pmd_resident_main(pmd, "");
     CHECK_EQ(pmd->mmldat_lng, 16);
     CHECK_EQ(pmd->voicedat_lng, 8);
     CHECK_EQ(pmd->effecdat_lng, 4);
@@ -703,8 +705,9 @@ static void test_qq_aliases(void) {
 // :8487
 static void test_defaults(void) {
     struct pmd *pmd = new_pmd();
+    pmd_resident_main(pmd, "");
     CHECK_EQ(pmd->key_check, 1);
-#if va + board2
+#if va || board2
     CHECK_EQ(pmd->fm_voldown, 0);
     CHECK_EQ(pmd->_fm_voldown, 0);
 #else
@@ -773,7 +776,7 @@ static void test_defaults(void) {
     CHECK_EQ(pmd->pcm_table.adpcm_data.pcmends, 0x26);
     CHECK_EQ(pmd->pcm_table.adpcm_data.pcmadrs[0].start, 0);
     CHECK_EQ(pmd->pcm_table.adpcm_data.pcmadrs[0].stop, 0);
-    CHECK_EQ(pmd->pcm_table.adpcm_data.filename[0], 0);
+    CHECK_EQ(pmd->pcm_table.adpcm_data.pcmfilename[0], 0);
 #endif
 #if board2 && pcm
     CHECK(pmd->pcm_table.pcm86.base == NULL);
@@ -816,7 +819,7 @@ static void test_defaults(void) {
     free_pmd(pmd);
 }
 
-// pmd_init must not overwrite the host-supplied vtables.
+// pmd_init and pmd_resident_main must not overwrite the host-supplied vtables.
 static void test_host_pointers_preserved(void) {
     static const struct pmd_drv_pps pps = {0};
     static const struct pmd_drv_ppz8 ppz8 = {0};
@@ -827,6 +830,7 @@ static void test_host_pointers_preserved(void) {
     pmd->ppz8 = &ppz8;
     pmd->p86 = &p86;
     pmd_init(pmd);
+    pmd_resident_main(pmd, "");
 
     CHECK(pmd->sys == &test_sys);
     CHECK(pmd->hw == &test_hw);
@@ -834,9 +838,6 @@ static void test_host_pointers_preserved(void) {
     CHECK(pmd->ppz8 == &ppz8);
     CHECK(pmd->p86 == &p86);
     CHECK(pmd->user_data == &ctx);
-    // pmd_init only initializes what the original does; board, for example, is
-    // left for fm_check in pmd_resident_main.
-    CHECK_EQ(pmd->ppsdrv_flag, 0xff);
 
     free_pmd(pmd);
 }
@@ -2757,7 +2758,7 @@ static void test_int60_fm_effect(void) {
 // :6741 get_memo walks the module's memo table.
 static void test_int60_get_memo(void) {
     struct pmd *pmd = new_pmd();
-    pmd->board = 0;
+    pmd_resident_main(pmd, "");
 
     // The empty module image has no voice header, so no memo table.
     CHECK(pmd_get_memo(pmd, 0) == NULL);
