@@ -1,0 +1,698 @@
+0 outb 5f 0
+0 outb a460 0
+0 outb 188 ff
+0 outb 5f 0
+0 outb a460 1
+0 outb 5f 0
+0 outb a66e 0
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 8
+0 outb 5f 8
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 10
+0 outb 188 7
+0 outb 18a 3f
+0 outb 188 e
+0 outb 188 e
+0 outb 188 29
+0 outb 18a 0
+0 outb 188 24
+0 outb 18a 0
+0 outb 188 25
+0 outb 18a 0
+0 outb 188 26
+0 outb 18a 0
+0 outb 188 27
+0 outb 18a 3f
+0 outb 188 29
+0 outb 18a 83
+0 outb 188 6
+0 outb 18a 0
+0 outb 188 90
+0 outb 18a 0
+0 outb 188 91
+0 outb 18a 0
+0 outb 188 92
+0 outb 18a 0
+0 outb 188 94
+0 outb 18a 0
+0 outb 188 95
+0 outb 18a 0
+0 outb 188 96
+0 outb 18a 0
+0 outb 188 98
+0 outb 18a 0
+0 outb 188 99
+0 outb 18a 0
+0 outb 188 9a
+0 outb 18a 0
+0 outb 188 9c
+0 outb 18a 0
+0 outb 188 9d
+0 outb 18a 0
+0 outb 188 9e
+0 outb 18a 0
+0 outb 18c 90
+0 outb 18e 0
+0 outb 18c 91
+0 outb 18e 0
+0 outb 18c 92
+0 outb 18e 0
+0 outb 18c 94
+0 outb 18e 0
+0 outb 18c 95
+0 outb 18e 0
+0 outb 18c 96
+0 outb 18e 0
+0 outb 18c 98
+0 outb 18e 0
+0 outb 18c 99
+0 outb 18e 0
+0 outb 18c 9a
+0 outb 18e 0
+0 outb 18c 9c
+0 outb 18e 0
+0 outb 18c 9d
+0 outb 18e 0
+0 outb 18c 9e
+0 outb 18e 0
+0 outb 188 b4
+0 outb 18a c0
+0 outb 188 b5
+0 outb 18a c0
+0 outb 188 b6
+0 outb 18a c0
+0 outb 18c b4
+0 outb 18e c0
+0 outb 18c b5
+0 outb 18e c0
+0 outb 18c b6
+0 outb 18e c0
+0 outb 188 22
+0 outb 18a 0
+0 outb 188 10
+0 outb 18a ff
+0 outb 188 11
+0 outb 18a 30
+0 outb 188 7
+0 outb 18a bf
+0 outb 188 80
+0 outb 18a ff
+0 outb 188 81
+0 outb 18a ff
+0 outb 188 82
+0 outb 18a ff
+0 outb 188 84
+0 outb 18a ff
+0 outb 188 85
+0 outb 18a ff
+0 outb 188 86
+0 outb 18a ff
+0 outb 188 88
+0 outb 18a ff
+0 outb 188 89
+0 outb 18a ff
+0 outb 188 8a
+0 outb 18a ff
+0 outb 188 8c
+0 outb 18a ff
+0 outb 188 8d
+0 outb 18a ff
+0 outb 188 8e
+0 outb 18a ff
+0 outb 18c 80
+0 outb 18e ff
+0 outb 18c 81
+0 outb 18e ff
+0 outb 18c 82
+0 outb 18e ff
+0 outb 18c 84
+0 outb 18e ff
+0 outb 18c 85
+0 outb 18e ff
+0 outb 18c 86
+0 outb 18e ff
+0 outb 18c 88
+0 outb 18e ff
+0 outb 18c 89
+0 outb 18e ff
+0 outb 18c 8a
+0 outb 18e ff
+0 outb 18c 8c
+0 outb 18e ff
+0 outb 18c 8d
+0 outb 18e ff
+0 outb 18c 8e
+0 outb 18e ff
+0 outb 188 28
+0 outb 18a 0
+0 outb 188 28
+0 outb 18a 1
+0 outb 188 28
+0 outb 18a 2
+0 outb 188 28
+0 outb 18a 4
+0 outb 188 28
+0 outb 18a 5
+0 outb 188 28
+0 outb 18a 6
+0 outb 188 7
+0 outb 18a bf
+0 outb 18c 10
+0 outb 18e 80
+0 outb 18c 10
+0 outb 18e 18
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 8
+0 outb 5f 8
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 10
+0 outb 188 26
+0 outb 18a c8
+0 outb 188 25
+0 outb 18a 0
+0 outb 188 24
+0 outb 18a 0
+0 outb 188 27
+0 outb 18a 3f
+0 outb 188 29
+0 outb 18a 83
+0 ret exit 00
+0 outb 188 80
+0 outb 18a ff
+0 outb 188 81
+0 outb 18a ff
+0 outb 188 82
+0 outb 18a ff
+0 outb 188 84
+0 outb 18a ff
+0 outb 188 85
+0 outb 18a ff
+0 outb 188 86
+0 outb 18a ff
+0 outb 188 88
+0 outb 18a ff
+0 outb 188 89
+0 outb 18a ff
+0 outb 188 8a
+0 outb 18a ff
+0 outb 188 8c
+0 outb 18a ff
+0 outb 188 8d
+0 outb 18a ff
+0 outb 188 8e
+0 outb 18a ff
+0 outb 18c 80
+0 outb 18e ff
+0 outb 18c 81
+0 outb 18e ff
+0 outb 18c 82
+0 outb 18e ff
+0 outb 18c 84
+0 outb 18e ff
+0 outb 18c 85
+0 outb 18e ff
+0 outb 18c 86
+0 outb 18e ff
+0 outb 18c 88
+0 outb 18e ff
+0 outb 18c 89
+0 outb 18e ff
+0 outb 18c 8a
+0 outb 18e ff
+0 outb 18c 8c
+0 outb 18e ff
+0 outb 18c 8d
+0 outb 18e ff
+0 outb 18c 8e
+0 outb 18e ff
+0 outb 188 28
+0 outb 18a 0
+0 outb 188 28
+0 outb 18a 1
+0 outb 188 28
+0 outb 18a 2
+0 outb 188 28
+0 outb 18a 4
+0 outb 188 28
+0 outb 18a 5
+0 outb 188 28
+0 outb 18a 6
+0 outb 188 7
+0 outb 18a bf
+0 outb 18c 10
+0 outb 18e 80
+0 outb 18c 10
+0 outb 18e 18
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 8
+0 outb 5f 8
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 0
+0 outb 5f 0
+0 outb a468 10
+0 outb 188 29
+0 outb 18a 83
+0 outb 188 6
+0 outb 18a 0
+0 outb 188 90
+0 outb 18a 0
+0 outb 188 91
+0 outb 18a 0
+0 outb 188 92
+0 outb 18a 0
+0 outb 188 94
+0 outb 18a 0
+0 outb 188 95
+0 outb 18a 0
+0 outb 188 96
+0 outb 18a 0
+0 outb 188 98
+0 outb 18a 0
+0 outb 188 99
+0 outb 18a 0
+0 outb 188 9a
+0 outb 18a 0
+0 outb 188 9c
+0 outb 18a 0
+0 outb 188 9d
+0 outb 18a 0
+0 outb 188 9e
+0 outb 18a 0
+0 outb 18c 90
+0 outb 18e 0
+0 outb 18c 91
+0 outb 18e 0
+0 outb 18c 92
+0 outb 18e 0
+0 outb 18c 94
+0 outb 18e 0
+0 outb 18c 95
+0 outb 18e 0
+0 outb 18c 96
+0 outb 18e 0
+0 outb 18c 98
+0 outb 18e 0
+0 outb 18c 99
+0 outb 18e 0
+0 outb 18c 9a
+0 outb 18e 0
+0 outb 18c 9c
+0 outb 18e 0
+0 outb 18c 9d
+0 outb 18e 0
+0 outb 18c 9e
+0 outb 18e 0
+0 outb 188 b4
+0 outb 18a c0
+0 outb 188 b5
+0 outb 18a c0
+0 outb 188 b6
+0 outb 18a c0
+0 outb 18c b4
+0 outb 18e c0
+0 outb 18c b5
+0 outb 18e c0
+0 outb 18c b6
+0 outb 18e c0
+0 outb 188 22
+0 outb 18a 0
+0 outb 188 10
+0 outb 18a ff
+0 outb 188 11
+0 outb 18a 30
+0 outb 188 25
+0 outb 18a 0
+0 outb 188 24
+0 outb 18a 0
+0 outb 188 27
+0 outb 18a 3f
+0 ret mstart 00
+0 ret status 00 00
+73728 a
+73728 outb 188 27
+73728 outb 18a 3f
+147456 a
+147456 outb 188 27
+147456 outb 18a 3f
+221184 a
+221184 outb 188 27
+221184 outb 18a 3f
+294912 ab
+294912 outb 188 27
+294912 outb 18a 3f
+294912 outb 188 8
+294912 outb 18a d
+294912 outb 188 0
+294912 outb 18a dd
+294912 outb 188 1
+294912 outb 18a 1
+294912 outb 188 7
+294912 outb 188 7
+294912 outb 18a 8
+359424 b
+359424 outb 188 27
+359424 outb 18a 3f
+368640 a
+368640 outb 188 27
+368640 outb 18a 3f
+423936 b
+423936 outb 188 27
+423936 outb 18a 3f
+423936 outb 188 8
+423936 outb 18a b
+442368 a
+442368 outb 188 27
+442368 outb 18a 3f
+488448 b
+488448 outb 188 27
+488448 outb 18a 3f
+516096 a
+516096 outb 188 27
+516096 outb 18a 3f
+552960 b
+552960 outb 188 27
+552960 outb 18a 3f
+552960 outb 188 8
+552960 outb 18a a
+589824 a
+589824 outb 188 27
+589824 outb 18a 3f
+617472 b
+617472 outb 188 27
+617472 outb 18a 3f
+663552 a
+663552 outb 188 27
+663552 outb 18a 3f
+681984 b
+681984 outb 188 27
+681984 outb 18a 3f
+681984 outb 188 8
+681984 outb 18a 9
+737280 a
+737280 outb 188 27
+737280 outb 18a 3f
+746496 b
+746496 outb 188 27
+746496 outb 18a 3f
+811008 ab
+811008 outb 188 27
+811008 outb 18a 3f
+811008 outb 188 8
+811008 outb 18a 8
+875520 b
+875520 outb 188 27
+875520 outb 18a 3f
+884736 a
+884736 outb 188 27
+884736 outb 18a 3f
+940032 b
+940032 outb 188 27
+940032 outb 18a 3f
+940032 outb 188 8
+940032 outb 18a 7
+958464 a
+958464 outb 188 27
+958464 outb 18a 3f
+1004544 b
+1004544 outb 188 27
+1004544 outb 18a 3f
+1032192 a
+1032192 outb 188 27
+1032192 outb 18a 3f
+1069056 b
+1069056 outb 188 27
+1069056 outb 18a 3f
+1069056 outb 188 8
+1069056 outb 18a 6
+1105920 a
+1105920 outb 188 27
+1105920 outb 18a 3f
+1133568 b
+1133568 outb 188 27
+1133568 outb 18a 3f
+1179648 a
+1179648 outb 188 27
+1179648 outb 18a 3f
+1198080 b
+1198080 outb 188 27
+1198080 outb 18a 3f
+1198080 outb 188 8
+1198080 outb 18a 5
+1253376 a
+1253376 outb 188 27
+1253376 outb 18a 3f
+1262592 b
+1262592 outb 188 27
+1262592 outb 18a 3f
+1327104 ab
+1327104 outb 188 27
+1327104 outb 18a 3f
+1327104 outb 188 8
+1327104 outb 18a 4
+1391616 b
+1391616 outb 188 27
+1391616 outb 18a 3f
+1391616 outb 188 8
+1391616 outb 18a 3
+1400832 a
+1400832 outb 188 27
+1400832 outb 18a 3f
+1456128 b
+1456128 outb 188 27
+1456128 outb 18a 3f
+1456128 outb 188 8
+1456128 outb 18a 2
+1474560 a
+1474560 outb 188 27
+1474560 outb 18a 3f
+1520640 b
+1520640 outb 188 27
+1520640 outb 18a 3f
+1520640 outb 188 8
+1520640 outb 18a 1
+1548288 a
+1548288 outb 188 27
+1548288 outb 18a 3f
+1585152 b
+1585152 outb 188 27
+1585152 outb 18a 3f
+1585152 outb 188 8
+1585152 outb 18a 0
+1622016 a
+1622016 outb 188 27
+1622016 outb 18a 3f
+1649664 b
+1649664 outb 188 27
+1649664 outb 18a 3f
+1649664 outb 188 8
+1649664 outb 18a 0
+1695744 a
+1695744 outb 188 27
+1695744 outb 18a 3f
+1714176 b
+1714176 outb 188 27
+1714176 outb 18a 3f
+1714176 outb 188 8
+1714176 outb 18a 0
+1769472 a
+1769472 outb 188 27
+1769472 outb 18a 3f
+1778688 b
+1778688 outb 188 27
+1778688 outb 18a 3f
+1843200 ab
+1843200 outb 188 27
+1843200 outb 18a 3f
+1843200 outb 188 8
+1843200 outb 18a 8
+1843200 outb 188 0
+1843200 outb 18a a9
+1843200 outb 188 1
+1843200 outb 18a 1
+1843200 outb 188 7
+1843200 outb 188 7
+1843200 outb 18a 8
+1907712 b
+1907712 outb 188 27
+1907712 outb 18a 3f
+1907712 outb 188 8
+1907712 outb 18a b
+1916928 a
+1916928 outb 188 27
+1916928 outb 18a 3f
+1972224 b
+1972224 outb 188 27
+1972224 outb 18a 3f
+1990656 a
+1990656 outb 188 27
+1990656 outb 18a 3f
+2036736 b
+2036736 outb 188 27
+2036736 outb 18a 3f
+2064384 a
+2064384 outb 188 27
+2064384 outb 18a 3f
+2101248 b
+2101248 outb 188 27
+2101248 outb 18a 3f
+2101248 outb 188 8
+2101248 outb 18a a
+2138112 a
+2138112 outb 188 27
+2138112 outb 18a 3f
+2165760 b
+2165760 outb 188 27
+2165760 outb 18a 3f
+2211840 a
+2211840 outb 188 27
+2211840 outb 18a 3f
+2230272 b
+2230272 outb 188 27
+2230272 outb 18a 3f
+2285568 a
+2285568 outb 188 27
+2285568 outb 18a 3f
+2294784 b
+2294784 outb 188 27
+2294784 outb 18a 3f
+2294784 outb 188 8
+2294784 outb 18a 9
+2359296 ab
+2359296 outb 188 27
+2359296 outb 18a 3f
+2423808 b
+2423808 outb 188 27
+2423808 outb 18a 3f
+2433024 a
+2433024 outb 188 27
+2433024 outb 18a 3f
+2488320 b
+2488320 outb 188 27
+2488320 outb 18a 3f
+2488320 outb 188 8
+2488320 outb 18a 8
+2506752 a
+2506752 outb 188 27
+2506752 outb 18a 3f
+2552832 b
+2552832 outb 188 27
+2552832 outb 18a 3f
+2580480 a
+2580480 outb 188 27
+2580480 outb 18a 3f
+2617344 b
+2617344 outb 188 27
+2617344 outb 18a 3f
+2654208 a
+2654208 outb 188 27
+2654208 outb 18a 3f
+2681856 b
+2681856 outb 188 27
+2681856 outb 18a 3f
+2681856 outb 188 8
+2681856 outb 18a 7
+2727936 a
+2727936 outb 188 27
+2727936 outb 18a 3f
+2746368 b
+2746368 outb 188 27
+2746368 outb 18a 3f
+2801664 a
+2801664 outb 188 27
+2801664 outb 18a 3f
+2810880 b
+2810880 outb 188 27
+2810880 outb 18a 3f
+2875392 ab
+2875392 outb 188 27
+2875392 outb 18a 3f
+2939904 b
+2939904 outb 188 27
+2939904 outb 18a 3f
+2939904 outb 188 8
+2939904 outb 18a 6
+2949120 a
+2949120 outb 188 27
+2949120 outb 18a 3f
+3004416 b
+3004416 outb 188 27
+3004416 outb 18a 3f
+3022848 a
+3022848 outb 188 27
+3022848 outb 18a 3f
+3068928 b
+3068928 outb 188 27
+3068928 outb 18a 3f
+3068928 outb 188 8
+3068928 outb 18a 5
+3096576 a
+3096576 outb 188 27
+3096576 outb 18a 3f
+3133440 b
+3133440 outb 188 27
+3133440 outb 18a 3f
+3170304 a
+3170304 outb 188 27
+3170304 outb 18a 3f
+3197952 b
+3197952 outb 188 27
+3197952 outb 18a 3f
+3197952 outb 188 8
+3197952 outb 18a 4
+3244032 a
+3244032 outb 188 27
+3244032 outb 18a 3f
+3262464 b
+3262464 outb 188 27
+3262464 outb 18a 3f
+3317760 a
+3317760 outb 188 27
+3317760 outb 18a 3f
+3326976 b
+3326976 outb 188 27
+3326976 outb 18a 3f
+3326976 outb 188 8
+3326976 outb 18a 3
+3391488 ab
+3391488 outb 188 27
+3391488 outb 18a 3f
+3456000 b
+3456000 outb 188 27
+3456000 outb 18a 3f
+3456000 outb 188 8
+3456000 outb 18a 2
+3465216 a
+3465216 outb 188 27
+3465216 outb 18a 3f
+3520512 b
+3520512 outb 188 27
+3520512 outb 18a 3f
+3538944 a
+3538944 outb 188 27
+3538944 outb 18a 3f
+3585024 b
+3585024 outb 188 27
+3585024 outb 18a 3f
+3585024 outb 188 8
+3585024 outb 18a 1
+3585024 ret status 00 ff

@@ -1,0 +1,11 @@
+; Driver: pmdppze
+; Board: 86B
+; Chip: YM2608
+; Drivers: ppz8
+
+main /C
+load ../fixtures/ENVPCM.M
+mstart
+status
+run b 200
+status

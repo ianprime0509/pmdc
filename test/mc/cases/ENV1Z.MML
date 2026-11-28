@@ -1,0 +1,14 @@
+; Output: ENV1Z.M
+; Console: ENV1Z.OUT
+; PMDMML.MAN §8-1-1
+
+#Title ENV1Z
+#Option /v/c
+
+; Format 1 edge cases: AL=0 starts in decay, SR=0 holds the decayed volume,
+; RR=0 silences the note as soon as it is keyed off, and DD=0 leaves the
+; volume unchanged.
+G E0,-8,2,1 v13 q8 l2 c ;
+G E1,-2,0,1 v13 q8 l2 d ;
+G E1,-2,2,0 v13 q8 l2 e ;
+G E1,0,1,1 v13 q8 l2 f ;

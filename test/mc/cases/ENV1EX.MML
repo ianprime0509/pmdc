@@ -1,0 +1,12 @@
+; Output: ENV1EX.M
+; Console: ENV1EX.OUT
+; PMDMML.MAN §8-2
+
+#Title ENV1EX
+#Option /v/c
+
+; EX1 makes the envelope advance with Timer A instead of the music tick; the
+; third note switches back with EX0. All three use format 1.
+G E2,-2,2,1 v13 q8 l4 c ;
+G EX1 E1,3,3,2 v8 q8 l4 d ;
+G EX0 E1,2,2,2 v4 q8 l4 e ;

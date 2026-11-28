@@ -4008,7 +4008,9 @@ static void test_pcmrepeat_release(void) {
 #if board2 && adpcm
 // The PCM pitch adds the detune with saturation. A negative detune
 // subtracts from the tone instead of clearing it (PCMDRV.ASM:745,
-// PCMDRVE.ASM:684).
+// PCMDRVE.ASM:684). The emulation path hands PPZ8 the delta itself, because
+// PCMDRVE.ASM:703-705 loads the corrected pitch into CX and the AH=0Bh entry
+// reads DX.
 static void test_pcm_detune(void) {
     struct pmd *pmd = new_timer_pmd();
 #if ademu
@@ -4035,7 +4037,7 @@ static void test_pcm_detune(void) {
     CHECK_EQ(di->fnum, 0x3132);
 #if ademu
     CHECK_EQ(ctx.ppz_tones[7], 1);
-    CHECK_EQ(ctx.ppz_tone[7], 0x3122);
+    CHECK_EQ(ctx.ppz_tone[7], 0xfff0);
 #else
     CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x09, 0x22));
     CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x0a, 0x31));

@@ -1,0 +1,14 @@
+; Output: ENVPCM.M
+; Console: ENVPCM.OUT
+; PMDMML.MAN §8-1-1, §8-1-2, §8-2
+
+#Title ENVPCM
+#Option /v/c
+
+; The PCM part (part 9, J) uses the same envelope commands. Format 1 scales
+; DD by 16 PCM volume steps, format 2 supplies SL and AL, and one note
+; switches the speed to EX1.
+J @0 E2,-2,2,1 V127 q8 l2 c ;
+J @1 EX1 E1,8,3,2 V64 q8 l2 d ;
+J @0 E31,20,10,8,4 V255 q8 l2 e ;
+J @1 E20,15,8,10,2,5 V255 q8 l2 f ;

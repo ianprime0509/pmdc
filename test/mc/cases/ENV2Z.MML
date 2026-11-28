@@ -1,0 +1,15 @@
+; Output: ENV2Z.M
+; Console: ENV2Z.OUT
+; PMDMML.MAN §8-1-2
+
+#Title ENV2Z
+#Option /v/c
+
+; Format 2 edge cases: AR=0 never leaves the attack phase, SL=0 enters
+; sustain directly, DR=0 holds the peak, SR=0 holds the sustain level, and
+; RR=0 leaves the release rate without an effect.
+G E0,8,4,8,0 v15 q8 l2 c ;
+G E20,8,4,8,0 v15 q8 l2 d ;
+G E20,0,8,4,2 v15 q8 l2 e ;
+G E20,8,0,8,4 v15 q8 l2 f ;
+G E20,8,4,0,4 v15 q8 l2 g ;

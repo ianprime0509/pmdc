@@ -349,13 +349,13 @@ install, the INT 60h probes, a playback, and the module-loaded control trace.
 
 | Directory | Board | Cases |
 | --- | --- | --- |
-| `pmd` | 26K, 86B, none | `INSTALL_NONE`, `INSTALL_26K`, `INSTALL_86B`, `TIMER_26K`, `API_26K`, `API_NONE`, `DATA_26K`, `PPS_26K`, `PPS_OFF_26K`, `PDR_26K`, `VOICE_26K`, `EFC_26K`, `SSGEFC_26K`, `PLAY_SAMPLE`, `PLAY_SAMPLE2`, `PLAY_SSGEG`, `PLAY_86B`, `PLAY_END`, `PLAY_TIMING`, `PLAY_FADE_26K`, `PLAY_FF_26K`, `PLAY_VOLDOWN_26K`, `PLAY_CONTROL`, `USAGE_NONE`, `OPTIONS_26K`, `OPTIONS_RESIDENT_NONE`, `OPTIONS_PRECEDENCE_NONE`, `OPTIONS_ENV_NONE`, `OPTIONS_ERR_M_NONE`, `OPTIONS_ERR_M29_NONE`, `OPTIONS_ERR_V255_NONE`, `OPTIONS_ERR_M255_NONE`, `OPTIONS_MAX_NONE`, `OPTIONS_ENV_OVERSIZE_NONE`, `OPTIONS_ENV_MAX_NONE`, `OPTIONS_PPS_NONE`, `OPTIONS_ERR_TOTAL_NONE`, `OPTIONS_ERR_R_NONE`, `OPTIONS_ERR_PORT_NONE`, `OPTIONS_ERR_HZ_NONE`, `OPTIONS_ERR_WAIT_NONE`, `OPTIONS_ERR_ADPCM_NONE`, `OPTIONS_PORT_86B`, `CHANGE_NONE`, `CHANGE_RESET_26K` |
-| `pmd86` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `API_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `PCM86_86B`, `PCM86_S_86B`, `PCM86_HZ_86B`, `PCM86_HZ4_86B`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `PLAY_SAMPLE`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdppz` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_RESET_86B`, `PPZ_PLAY_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdppze` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_PLAY_86B`, `API_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdva` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `ADPCM_PLAY_VA`, `RHYTHM_VA`, `API_VA`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdva1` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `API_VA`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmd` | 26K, 86B, none | `INSTALL_NONE`, `INSTALL_26K`, `INSTALL_86B`, `TIMER_26K`, `API_26K`, `API_NONE`, `DATA_26K`, `PPS_26K`, `PPS_OFF_26K`, `PDR_26K`, `VOICE_26K`, `EFC_26K`, `SSGEFC_26K`, `ENV1_26K`, `ENV1EX_26K`, `ENV2_26K`, `ENV2EX_26K`, `ENVHDR_26K`, `ENV1SLOW_26K`, `ENV1Z_26K`, `ENV2Z_26K`, `PLAY_SAMPLE`, `PLAY_SAMPLE2`, `PLAY_SSGEG`, `PLAY_86B`, `PLAY_END`, `PLAY_TIMING`, `PLAY_FADE_26K`, `PLAY_FF_26K`, `PLAY_VOLDOWN_26K`, `PLAY_CONTROL`, `USAGE_NONE`, `OPTIONS_26K`, `OPTIONS_RESIDENT_NONE`, `OPTIONS_PRECEDENCE_NONE`, `OPTIONS_ENV_NONE`, `OPTIONS_ERR_M_NONE`, `OPTIONS_ERR_M29_NONE`, `OPTIONS_ERR_V255_NONE`, `OPTIONS_ERR_M255_NONE`, `OPTIONS_MAX_NONE`, `OPTIONS_ENV_OVERSIZE_NONE`, `OPTIONS_ENV_MAX_NONE`, `OPTIONS_PPS_NONE`, `OPTIONS_ERR_TOTAL_NONE`, `OPTIONS_ERR_R_NONE`, `OPTIONS_ERR_PORT_NONE`, `OPTIONS_ERR_HZ_NONE`, `OPTIONS_ERR_WAIT_NONE`, `OPTIONS_ERR_ADPCM_NONE`, `OPTIONS_PORT_86B`, `CHANGE_NONE`, `CHANGE_RESET_26K` |
+| `pmd86` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `ENVPCM_86B`, `PCM86_86B`, `PCM86_S_86B`, `PCM86_HZ_86B`, `PCM86_HZ4_86B`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmdppz` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_RESET_86B`, `PPZ_PLAY_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmdppze` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_PLAY_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPCM_TONE_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmdva` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `ADPCM_PLAY_VA`, `RHYTHM_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `ENVPCM_VA`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmdva1` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
 
 What the `pmd` cases cover:
 
@@ -373,6 +373,14 @@ What the `pmd` cases cover:
 | `VOICE_26K` | external voice bank: `VOICE.FF` loaded into `tondat`, then a no-program module that selects voice 1 with `@1` |
 | `EFC_26K` | FM effect data: `EFFECT.EFC` loaded into `efcdat`, then `fmefon 0` through its `n`/`N` commands |
 | `SSGEFC_26K` | the built-in SSG effect table: `effon 0` and its pitch/noise writes each Timer A tick |
+| `ENV1_26K` | format 1 (`E` with four operands) on the SSG part: attack, decay in both directions, sustain, and the release a keyoff starts |
+| `ENV1EX_26K` | `EX1` and `EX0` switch the same format 1 envelope between the Timer A-driven extended speed and the tempo-dependent one |
+| `ENV2_26K` | format 2 (five and six operands: AR, DR, SR, RR, SL[, AL]) through attack, decay, sustain level, and release |
+| `ENV2EX_26K` | format 2 at both envelope speeds |
+| `ENVHDR_26K` | `#Envelopespeed Extend` inserts `EX1` at every part head, and a later `EX0` overrides it |
+| `ENV1SLOW_26K` | `#Timer 128` makes Timer B outlast Timer A, so `EX1` takes two or three envelope steps per music tick |
+| `ENV1Z_26K` | format 1 edge rates: `AL=0`, `SR=0`, `RR=0`, and `DD=0` |
+| `ENV2Z_26K` | format 2 edge rates: `AR=0`, `SL=0`, `DR=0`, `SR=0`, and `RR=0` |
 | `PLAY_SAMPLE` | official `SAMPLE.M`, `mstart`, 16 ticks, status |
 | `PLAY_SAMPLE2` | official `SAMPLE2.M`, same shape |
 | `PLAY_SSGEG` | official `SSGEG_S.M`, same shape |
@@ -415,6 +423,10 @@ The board2 variants add their own driver-specific cases:
 | `PCM86_86B` | a resident P86DRV and `PCM86.M` with a PCM86 part: the INT 65h version/push/pop/data calls, the FIFO transfers each tick, the volume register, and both pan directions |
 | `PCM86_S_86B` | `/S`: the SPB volume curve and the one-octave-lower playback of notes from 65h up |
 | `PCM86_HZ_86B`, `PCM86_HZ4_86B` | `/HZ0` and `/HZ4`: the downloaded frequency table changes the rate bits each note writes to the PCM86 register |
+| `ENVPCM_86B` / `_VA` | the PCM part's software envelope through `PCMDRV.ASM`/`PCMDRV86.ASM`: format 1 with both decay directions, format 2 with SL and AL, and one `EX1` note; the resulting volume writes reach the YM2608 ADPCM register or the PCM86 volume port |
+| `ENVPPZ_86B` | PPZ8 extension parts' software envelope: format 1 at both speeds and format 2, visible through the `ppz8 volume` calls |
+| `ENVPCM_86B` (pmdppze) | the PCM part through the PPZ8 ADPCM emulation: the same envelope volume calls, and the `ppz8 tone` value derived from the tone data |
+| `ENVPCM_TONE_86B` | `PCMDRVE.ASM:703-705` passes the corrected pitch in CX to PPZ8 AH=0Bh, which reads DX and therefore receives the detune/LFO delta; positive and negative detune make the two tone values distinct |
 | `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B` | `RHYTHM.M`'s FM rhythm commands: the second chip's rhythm register writes, and their absence under `/N` (the SSG drum path is unchanged) |
 
 Every directory's `CHANGE_NONE` and `OPTIONS_RESIDENT_NONE` run the same script
@@ -433,18 +445,25 @@ The base builds' `CHANGE_NONE` covers them.
 The variant directories reuse those shapes: the install cases pin each build's
 probe and initialization sequence, the API cases pin its `drvchk` board value
 and no-module results, and the playback cases pin its timer and register
-writes. `PLAY_CONTROL` appears in every directory with the same script and
-characterizes the module-loaded control paths on that build: the second chip's
-FM2 and rhythm masks, the PCM part where the variant has one, and the effect
-parts where PPZ8's work array shortens the part table.
+writes. `ENV1_86B`/`ENV1_VA` run the format 1 envelope on each build's SSG
+part, `ENVPCM_86B`/`_VA` cover the PCM part where the build has one, and
+`ENVPPZ_86B` covers PPZ8 extension parts. `PLAY_CONTROL` appears in every
+directory with the same script and characterizes the module-loaded control
+paths on that build: the second chip's FM2 and rhythm masks, the PCM part
+where the variant has one, and the effect parts where PPZ8's work array
+shortens the part table.
 `pmdva`/`pmdva1` additionally exercise the adjacent-port 88VA layout,
 `pmdb2` the ADPCM RAM check's transfer, and `pmdb2`/`pmdppz`/`pmdva` the ADPCM
 voice table and rhythm ROM.
 
 `cases/fixtures` holds the binary fixtures a case loads, each covering one
 shape: `SAMPLE.M`, `SAMPLE2.M`, and `SSGEG_S.M` are ordinary modules (taken
-from the original PMD 4.8s distribution), `PPZEXT.M` uses PPZ8 extension
-voices, `PDR.M` drives the rhythm part's `*` command, `RHYTHM.M` (from
+from the original PMD 4.8s distribution), `ENV1.M`, `ENV1EX.M`, `ENV2.M`,
+`ENV2EX.M`, `ENV1Z.M`, `ENV2Z.M`, `ENVHDR.M`, and `ENV1SLOW.M` are the
+SSG envelope modules from `test/mc/cases`; `ENVPCM.M` is the same shape
+with part J; `ENVPCM_TONE.M` is its detuned variant, and `ENVPPZ.M` uses
+PPZ8 extension parts. `PPZEXT.M` also uses PPZ8 extension voices,
+`PDR.M` drives the rhythm part's `*` command, `RHYTHM.M` (from
 `test/mc/cases/RHYTHM.MML`) keys the FM rhythm instruments through `\br` and
 friends, and `PCM86.M` has a PCM86 part. `SHORT.M` is a module short enough to
 reach the end of the music inside `PLAY_END`'s tick bound; `SAMPLE.M` and
