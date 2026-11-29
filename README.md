@@ -3,9 +3,13 @@
 This is a C translation of the [Professional Music Driver
 (PMD)](http://www5.airnet.ne.jp/kajapon/tool.html) version 4.8s source code,
 originally written by [Masahiro Kajihara (KAJA)](https://x.com/kajaponn).
-MC, MCH, EFC, and PMD have been translated. It is highly likely that some bugs
-remain from the translation process; the trace tests described below compare
-PMD's timer-driven register stream with the shipped binaries.
+
+Current translation coverage includes:
+
+- MC: the MML compiler
+- MCH: the trial version of the MML compiler (for historical interest)
+- EFC: the sound effect compiler
+- PMD (and its variants for various boards): the music driver
 
 This project has several goals:
 
