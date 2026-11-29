@@ -1355,6 +1355,16 @@ static bool silence_fmpart(struct pmd *pmd, struct pmd_qq *part);
 static bool lfo(struct pmd *pmd, struct pmd_qq *part);
 // :5375
 static void lfo_main(struct pmd *pmd, struct pmd_qq *part);
+// :5408
+static void lfo_sankaku(struct pmd_qq *part);
+// :5433
+static void not_sankaku(struct pmd_qq *part);
+// :5454
+static void lfo_oneshot(struct pmd_qq *part);
+// :5470
+static void lfo_kukei(struct pmd_qq *part);
+// :5479
+static void not_nokogiri(struct pmd *pmd, struct pmd_qq *part);
 // :5499
 static void md_inc(struct pmd_qq *part);
 // :5548
@@ -2234,11 +2244,9 @@ static enum pmd_cmd_result pcmrepeat_set(struct pmd *pmd, struct pmd_qq *part, u
     // PCMDRVE.ASM:305 The loop offsets are in 1/64ths of the voice's size.
     uint16_t size = 0;
     part->voicenum |= 0x80;
-    {
-        const struct pmd_ppz8_voice *voice = ppz_voicetable_calc(pmd, part);
-        part->voicenum &= 0x7f;
-        if (voice != NULL) size = (uint16_t)(voice->size >> 6);
-    }
+    const struct pmd_ppz8_voice *voice = ppz_voicetable_calc(pmd, part);
+    part->voicenum &= 0x7f;
+    if (voice != NULL) size = (uint16_t)(voice->size >> 6);
 
     uint16_t value = lodsw(src);
     uint16_t start = (int16_t)value < 0 ? (uint16_t)(value + size) : value;
@@ -2375,10 +2383,8 @@ static enum pmd_cmd_result pansetm(struct pmd *pmd, struct pmd_qq *part, uint8_t
     // took channel 7.
     uint8_t ppz_pan = sel;
     if (pmd->adpcm_emulate != 1) ppz_pan = pcm_pan_data[sel];
-    {
-        const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
-        if (drv != NULL) drv->set_pan(7, ppz_pan, pmd->user_data);
-    }
+    const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
+    if (drv != NULL) drv->set_pan(7, ppz_pan, pmd->user_data);
 #else
     // PCMDRV.ASM:441 rotates first, so the mask keeps bits 6-7 only.
     sel = (uint8_t)(((sel << 6) | (sel >> 2)) & 0xc0);
@@ -2452,10 +2458,8 @@ static enum pmd_cmd_result com_at_m(struct pmd *pmd, struct pmd_qq *part, uint8_
     part->voicenum = voice;
     if (pmd->adpcm_emulate == 1) return PMD_CMD_RETURN;
     pmd->adpcm_emulate = 1;
-    {
-        const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
-        if (drv != NULL) drv->set_adpcm_emulation(true, pmd->user_data);
-    }
+    const struct pmd_drv_ppz8 *drv = ppz8_ops(pmd);
+    if (drv != NULL) drv->set_adpcm_emulation(true, pmd->user_data);
 #if ppz
     part->voicenum |= 0x80;
     pmd->partb = 7; // the PCM part's PPZ8 channel, left as-is by the original
@@ -2468,11 +2472,9 @@ static enum pmd_cmd_result com_at_m(struct pmd *pmd, struct pmd_qq *part, uint8_
 #endif
 #else
     part->voicenum = voice;
-    {
-        const struct pmd_pcm_adpcm_voice *v = &pmd->pcm_table.adpcm_data.pcmadrs[voice];
-        pmd->pcmstart = v->start;
-        pmd->pcmstop = v->stop;
-    }
+    const struct pmd_pcm_adpcm_voice *v = &pmd->pcm_table.adpcm_data.pcmadrs[voice];
+    pmd->pcmstart = v->start;
+    pmd->pcmstop = v->stop;
     pmd->pcmrepeat1 = 0;
     pmd->pcmrepeat2 = 0;
     pmd->pcmrelease = 0x8000;
@@ -2868,8 +2870,7 @@ mp2z:
 
 porta_returnz:
     // PPZDRV.ASM:71
-    if (part->volpush == 0) goto mp_newz;
-    if (part->onkai == 0xff) goto mp_newz;
+    if (part->volpush == 0 || part->onkai == 0xff) goto mp_newz;
     pmd->volpush_flag--;
     if (pmd->volpush_flag == 0) goto mp_newz;
     pmd->volpush_flag = 0;
@@ -3539,47 +3540,45 @@ static void pcm_trans(struct pmd *pmd, uint16_t count) {
     }
 
     pmd->p86->push_ems(pmd->user_data);
-    {
-        struct pcm_transfer t = {
-            .base = get_data_offset(pmd),
-            .src = 0,
-            .size = pmd->size1,
-            .written = 0,
-        };
-        uint16_t remaining = count;
-        bool finished = false;
-        for (;;) {
-            if (t.base == NULL) {
-                finished = true;
-                break;
-            }
-            pcm86_out_sample(pmd, t.base[t.src]);
-            if (add_address(pmd, &t)) {
-                finished = true;
-                break;
-            }
-            if (--remaining == 0) break;
+    struct pcm_transfer t = {
+        .base = get_data_offset(pmd),
+        .src = 0,
+        .size = pmd->size1,
+        .written = 0,
+    };
+    uint16_t remaining = count;
+    bool finished = false;
+    for (;;) {
+        if (t.base == NULL) {
+            finished = true;
+            break;
         }
+        pcm86_out_sample(pmd, t.base[t.src]);
+        if (add_address(pmd, &t)) {
+            finished = true;
+            break;
+        }
+        if (--remaining == 0) break;
+    }
 
-        if (finished) {
-            // PCMDRV86.ASM:1177 trans_fin: fill the rest with silence.
-            remaining--;
-            if (remaining != 0) {
-                for (; remaining != 0; remaining--) {
-                    outb(pmd, 0xa46c, 0);
-                    outb(pmd, 0xa46c, 0);
-                }
+    if (finished) {
+        // PCMDRV86.ASM:1177 trans_fin: fill the rest with silence.
+        remaining--;
+        if (remaining != 0) {
+            for (; remaining != 0; remaining--) {
+                outb(pmd, 0xa46c, 0);
+                outb(pmd, 0xa46c, 0);
             }
-            pmd->size1 = 0;
-            pmd->size2 = 0;
-        } else {
-            // PCMDRV86.ASM:977 trans_exit
-            uint32_t offset = ((uint32_t)pmd->start_ofs2 << 16) | pmd->start_ofs;
-            offset += t.written;
-            pmd->start_ofs = (uint16_t)offset;
-            pmd->start_ofs2 = (uint16_t)(offset >> 16);
-            pmd->size1 = t.size;
         }
+        pmd->size1 = 0;
+        pmd->size2 = 0;
+    } else {
+        // PCMDRV86.ASM:977 trans_exit
+        uint32_t offset = ((uint32_t)pmd->start_ofs2 << 16) | pmd->start_ofs;
+        offset += t.written;
+        pmd->start_ofs = (uint16_t)offset;
+        pmd->start_ofs2 = (uint16_t)(offset >> 16);
+        pmd->size1 = t.size;
     }
     pmd->p86->pop_ems(pmd->user_data);
 }
@@ -4106,8 +4105,7 @@ static void play_init(struct pmd *pmd) {
     // :510 The first word of the module is 2 * (max_part2 + 1) for an empty
     // module, in which case there is no program-change area.
     if (src[0] != 2 * (max_part2 + 1)) {
-        uint16_t offset = (uint16_t)(src[2 * (max_part2 + 1)] |
-                                     (src[2 * (max_part2 + 1) + 1] << 8));
+        uint16_t offset = (uint16_t)(src[2 * (max_part2 + 1)] | (src[2 * (max_part2 + 1) + 1] << 8));
         pmd->prgdat_adr = src + offset;
         pmd->prg_flg = 1;
     } else {
@@ -4288,15 +4286,13 @@ static void opn_init(struct pmd *pmd) {
     }
     sel44(pmd);
 #else
-    {
-        uint8_t n = 15;
-        reg = 0x9000; // SSG-EG registers
-        do {
-            if ((n & 3) != 0) opnset(pmd, reg);
-            reg = (uint16_t)(reg + 0x0100);
-            n--;
-        } while (n != 0);
-    }
+    uint8_t n = 15;
+    reg = 0x9000; // SSG-EG registers
+    do {
+        if ((n & 3) != 0) opnset(pmd, reg);
+        reg = (uint16_t)(reg + 0x0100);
+        n--;
+    } while (n != 0);
 #endif
 
 #if !board2
@@ -4322,15 +4318,13 @@ static void opn_init(struct pmd *pmd) {
     sel44(pmd);
 #else
     reg = 0xb4c0;
-    {
-        uint8_t chan = 3;
-        do {
-            bool skip = pmd->fm_effec_flag != 0 && chan == 1;
-            if (!skip) opnset(pmd, reg);
-            reg = (uint16_t)(reg + 0x0100);
-            chan--;
-        } while (chan != 0);
-    }
+    uint8_t chan = 3;
+    do {
+        bool skip = pmd->fm_effec_flag != 0 && chan == 1;
+        if (!skip) opnset(pmd, reg);
+        reg = (uint16_t)(reg + 0x0100);
+        chan--;
+    } while (chan != 0);
 #endif
 
     // :795
@@ -4571,8 +4565,7 @@ mp2:
 
 porta_return:
     // :1110
-    if (part->volpush == 0) goto mp_new;
-    if (part->onkai == 0xff) goto mp_new;
+    if (part->volpush == 0 || part->onkai == 0xff) goto mp_new;
     pmd->volpush_flag--;
     if (pmd->volpush_flag == 0) goto mp_new;
     pmd->volpush_flag = 0;
@@ -4827,8 +4820,7 @@ mp2p:
     calc_q(pmd, part, &src);
 
 porta_returnp:
-    if (part->volpush == 0) goto mp_newp;
-    if (part->onkai == 0xff) goto mp_newp;
+    if (part->volpush == 0 || part->onkai == 0xff) goto mp_newp;
     pmd->volpush_flag--;
     if (pmd->volpush_flag == 0) goto mp_newp;
     pmd->volpush_flag = 0;
@@ -4951,97 +4943,95 @@ static void rhythmmain(struct pmd *pmd, struct pmd_qq *part) {
         return;
     }
 
-rhyms0:
-    {
-        uint8_t *data = (uint8_t *)pmd->rhyadr;
+rhyms0:;
+    uint8_t *data = (uint8_t *)pmd->rhyadr;
 rhyms00:
-        cmd = *data++;
-        if (cmd == 0xff) goto reom;
-        if ((cmd & 0x80) != 0) goto rhythmon;
-        pmd->kshot_dat = 0;
+    cmd = *data++;
+    if (cmd == 0xff) goto reom;
+    if ((cmd & 0x80) != 0) goto rhythmon;
+    pmd->kshot_dat = 0;
 rlnset:
-        cmd = *data++;
-        pmd->rhyadr = data;
-        part->leng = cmd;
-        part->keyon_flag++;
-        { fmmnp_4(pmd, part); return; }
+    cmd = *data++;
+    pmd->rhyadr = data;
+    part->leng = cmd;
+    part->keyon_flag++;
+    fmmnp_4(pmd, part);
+    return;
 
 rhythmon:
-        if ((cmd & 0x40) == 0) goto rhy_shot;
-        uint8_t *save_src = src;
-        src = data;
-        (void)commandsr(pmd, part, &src);
-        data = src;
-        src = save_src;
-        goto rhyms00;
+    if ((cmd & 0x40) == 0) goto rhy_shot;
+    uint8_t *save_src = src;
+    src = data;
+    (void)commandsr(pmd, part, &src);
+    data = src;
+    src = save_src;
+    goto rhyms00;
 
 rhy_shot:
-        if (part->partmask == 0) goto r_nonmask;
-        pmd->kshot_dat = 0;
-        data++;
-        goto rlnset;
+    if (part->partmask == 0) goto r_nonmask;
+    pmd->kshot_dat = 0;
+    data++;
+    goto rlnset;
 
 r_nonmask:
-        {
-            uint8_t high = cmd;
-            cmd = *data++;
-            uint16_t shot = (uint16_t)(((uint16_t)high << 8) | cmd) & 0x3fff;
-            pmd->kshot_dat = shot;
-            if (shot == 0) goto rlnset;
-            pmd->rhyadr = data;
+    {
+        uint8_t high = cmd;
+        cmd = *data++;
+        uint16_t shot = (uint16_t)(((uint16_t)high << 8) | cmd) & 0x3fff;
+        pmd->kshot_dat = shot;
+        if (shot == 0) goto rlnset;
+        pmd->rhyadr = data;
 
 #if board2
-            if (pmd->kp_rhythm_flag != 0) {
-                uint16_t bits = shot;
-                const uint8_t *entry = &rhydat[0][0];
-                for (unsigned i = 0; i < 11; i++) {
-                    if ((bits & 1) != 0) {
-                        opnset44(pmd, (uint16_t)((entry[0] << 8) | entry[1]));
-                        uint8_t key = (uint8_t)(entry[2] & pmd->rhythmmask);
-                        if (key == 0) goto rsb200;
-                        if ((key & 0x80) == 0) {
-                            opnset44(pmd, (uint16_t)(0x1000 | key));
-                        } else {
-                            opnset44(pmd, 0x1084);
-                            uint8_t extra =
-                                (uint8_t)(0x08 & pmd->rhythmmask);
-                            if (extra == 0) goto rsb200;
-                            _rwait(pmd);
-                            opnset44(pmd, (uint16_t)(0x1000 | extra));
-                        }
+        if (pmd->kp_rhythm_flag != 0) {
+            uint16_t bits = shot;
+            const uint8_t *entry = &rhydat[0][0];
+            for (unsigned i = 0; i < 11; i++) {
+                if ((bits & 1) != 0) {
+                    opnset44(pmd, (uint16_t)((entry[0] << 8) | entry[1]));
+                    uint8_t key = (uint8_t)(entry[2] & pmd->rhythmmask);
+                    if (key == 0) goto rsb200;
+                    if ((key & 0x80) == 0) {
+                        opnset44(pmd, (uint16_t)(0x1000 | key));
+                    } else {
+                        opnset44(pmd, 0x1084);
+                        uint8_t extra = (uint8_t)(0x08 & pmd->rhythmmask);
+                        if (extra == 0) goto rsb200;
+                        _rwait(pmd);
+                        opnset44(pmd, (uint16_t)(0x1000 | extra));
                     }
+                }
 rsb200:
-                    bits >>= 1;
-                    entry += 3;
-                }
-            }
-#endif
-            {
-                uint16_t bits = shot;
-                uint8_t inst;
-                if (pmd->fadeout_volume != 0) {
-#if board2
-                    if (pmd->kp_rhythm_flag != 0) volset2rf(pmd, pmd->rhyvol);
-#endif
-                    if (pmd->ppsdrv_flag == 0) goto roret;
-                }
-                inst = 0xff;
-rolop:
-                inst++;
-                if (bits & 1) goto rhygo;
                 bits >>= 1;
-                goto rolop;
-rhygo:
-                effgo(pmd, part, inst);
-                if (pmd->ppsdrv_flag == 0) goto roret;
-                bits >>= 1; // the scanned instrument is consumed
-                if (bits == 0) goto roret;
-                goto rolop;
+                entry += 3;
             }
-roret:
-            data = (uint8_t *)pmd->rhyadr;
-            goto rlnset;
         }
+#endif
+        {
+            uint16_t bits = shot;
+            uint8_t inst;
+            if (pmd->fadeout_volume != 0) {
+#if board2
+                if (pmd->kp_rhythm_flag != 0) volset2rf(pmd, pmd->rhyvol);
+#endif
+                if (pmd->ppsdrv_flag == 0) goto roret;
+            }
+            inst = 0xff;
+rolop:
+            inst++;
+            if (bits & 1) goto rhygo;
+            bits >>= 1;
+            goto rolop;
+rhygo:
+            effgo(pmd, part, inst);
+            if (pmd->ppsdrv_flag == 0) goto roret;
+            bits >>= 1; // the scanned instrument is consumed
+            if (bits == 0) goto roret;
+            goto rolop;
+        }
+roret:
+        data = (uint8_t *)pmd->rhyadr;
+        goto rlnset;
     }
 
 reom:
@@ -5053,13 +5043,10 @@ reom:
 
 re00:
     part->address = src;
-    {
-        uint16_t index = (uint16_t)((uint16_t)cmd * 2);
-        uint16_t offset = (uint16_t)(pmd->radtbl[index] |
-                                     (pmd->radtbl[index + 1] << 8));
-        pmd->rhyadr = pmd->mmlbuf + offset;
-        goto rhyms0;
-    }
+    uint16_t index = (uint16_t)((uint16_t)cmd * 2);
+    uint16_t offset = (uint16_t)(pmd->radtbl[index] | (pmd->radtbl[index + 1] << 8));
+    pmd->rhyadr = pmd->mmlbuf + offset;
+    goto rhyms0;
 
 rfin:
     src--;
@@ -5071,7 +5058,7 @@ rfin:
         goto reom;
     }
     pmd->rhyadr = &pmd->rhydmy;
-    { fmmnp_4(pmd, part); return; }
+    fmmnp_4(pmd, part);
 }
 
 // :1713
@@ -7122,8 +7109,7 @@ static void otodasi(struct pmd *pmd, struct pmd_qq *part) {
 // :4549
 static void fm_block_calc(uint16_t *block, uint16_t *fnum) {
     for (;;) {
-        if ((*fnum & 0x8000) != 0) goto od1;
-        if (*fnum < 0x26a) goto od1;
+        if ((*fnum & 0x8000) != 0 || *fnum < 0x26a) goto od1;
         if (*fnum < 0x26a * 2) return;
         *block = (uint16_t)(*block + 0x0800);
         if (*block == 0x4000) {
@@ -7186,12 +7172,10 @@ static void otodasip(struct pmd *pmd, struct pmd_qq *part) {
 
     // :4677 tonesetp
     if (fnum >= 0x1000) fnum = (int16_t)fnum < 0 ? 0 : 0xfff;
-    {
-        uint8_t reg = (uint8_t)((pmd->partb - 1) * 2);
-        opnset44(pmd, (uint16_t)((reg << 8) | (fnum & 0xff)));
-        reg++;
-        opnset44(pmd, (uint16_t)((reg << 8) | (fnum >> 8)));
-    }
+    uint8_t reg = (uint8_t)((pmd->partb - 1) * 2);
+    opnset44(pmd, (uint16_t)((reg << 8) | (fnum & 0xff)));
+    reg++;
+    opnset44(pmd, (uint16_t)((reg << 8) | (fnum >> 8)));
 }
 
 // :4726
@@ -7558,11 +7542,9 @@ static bool lfo(struct pmd *pmd, struct pmd_qq *part) {
         return part->lfodat != old;
     }
 
-    {
-        int16_t old = part->lfodat;
-        lfo_main(pmd, part);
-        return part->lfodat != old;
-    }
+    int16_t old = part->lfodat;
+    lfo_main(pmd, part);
+    return part->lfodat != old;
 }
 
 // :5375
@@ -7580,92 +7562,101 @@ static void lfo_main(struct pmd *pmd, struct pmd_qq *part) {
     case 0:
     case 4:
     case 5:
-        // :5408 lfo_sankaku
-        {
-            uint16_t value;
-            if (part->lfo_wave == 5) {
-                // The original negates the step in place and multiplies it
-                // with the signed `imul', so -128 wraps back to -128.
-                int8_t step = (int8_t)part->step;
-                int8_t mag = step < 0 ? (int8_t)(0 - (uint8_t)step) : step;
-                value = (uint16_t)((int16_t)step * (int16_t)mag);
-            } else {
-                value = (uint16_t)(int16_t)(int8_t)part->step;
-            }
-            part->lfodat = (int16_t)(part->lfodat + (int16_t)value);
-            if (part->lfodat == 0) md_inc(part);
-        }
-        {
-            // :5429 lfo3
-            uint8_t time = part->time;
-            if (time != 0xff) {
-                time--;
-                if (time == 0) {
-                    time = part->time2;
-                    if (part->lfo_wave != 4) time = (uint8_t)(time + time);
-                    part->time = time;
-                    part->step = (uint8_t)(0 - part->step);
-                    return;
-                }
-            }
-            part->time = time;
-            return;
-        }
-
+        // :5408
+        lfo_sankaku(part);
+        break;
     case 1:
-        // :5434 lfo_nokogiri
-        part->lfodat = (int16_t)(part->lfodat + (int16_t)(int8_t)part->step);
-        {
-            // :5450 nk_lfo3
-            uint8_t time = part->time;
-            if (time != 0xff) {
-                time--;
-                if (time == 0) {
-                    part->lfodat = (int16_t)(0 - part->lfodat);
-                    md_inc(part);
-                    time = part->time2;
-                    time = (uint8_t)(time + time);
-                }
-            }
-            part->time = time;
-            return;
-        }
-
+        // :5433
+        not_sankaku(part);
+        break;
     case 6:
-        // :5454 lfo_oneshot
-        {
-            uint8_t time = part->time;
-            if (time == 0) return;
-            if (time != 0xff) {
-                time--;
-                part->time = time;
-            }
-            part->lfodat = (int16_t)(part->lfodat + (int16_t)(int8_t)part->step);
-            return;
-        }
-
+        // :5454
+        lfo_oneshot(part);
+        break;
     case 2:
-        // :5470 lfo_kukei
-        {
-            uint16_t value = (uint16_t)((int16_t)(int8_t)part->step *
-                                        (int16_t)(int8_t)part->time);
-            part->lfodat = (int16_t)value;
-            md_inc(part);
+        // :5470
+        lfo_kukei(part);
+        break;
+    default:
+        // :5479
+        not_nokogiri(pmd, part);
+        break;
+    }
+}
+
+// :5408
+static void lfo_sankaku(struct pmd_qq *part) {
+    uint16_t value;
+    if (part->lfo_wave == 5) {
+        // The original negates the step in place and multiplies it
+        // with the signed `imul', so -128 wraps back to -128.
+        int8_t step = (int8_t)part->step;
+        int8_t mag = step < 0 ? (int8_t)(0 - (uint8_t)step) : step;
+        value = (uint16_t)((int16_t)step * (int16_t)mag);
+    } else {
+        value = (uint16_t)(int16_t)(int8_t)part->step;
+    }
+    part->lfodat = (int16_t)(part->lfodat + (int16_t)value);
+    if (part->lfodat == 0) md_inc(part);
+    
+    // :5429 lfo3
+    uint8_t time = part->time;
+    if (time != 0xff) {
+        time--;
+        if (time == 0) {
+            time = part->time2;
+            if (part->lfo_wave != 4) time = (uint8_t)(time + time);
+            part->time = time;
             part->step = (uint8_t)(0 - part->step);
             return;
         }
+    }
+    part->time = time;
+}
 
-    default:
-        // :5479 not_nokogiri / lfo_random, waves 3 and above
-        {
-            uint8_t step = part->step;
-            if ((step & 0x80) != 0) step = (uint8_t)(0 - step);
-            uint16_t x = (uint16_t)((unsigned)step * part->time);
-            uint16_t r = rnd(pmd, (uint16_t)(x + x));
-            part->lfodat = (int16_t)(r - x);
-            return;
+// :5433
+static void not_sankaku(struct pmd_qq *part) {
+    part->lfodat = (int16_t)(part->lfodat + (int16_t)(int8_t)part->step);
+    // :5450 nk_lfo3
+    uint8_t time = part->time;
+    if (time != 0xff) {
+        time--;
+        if (time == 0) {
+            part->lfodat = (int16_t)(0 - part->lfodat);
+            md_inc(part);
+            time = part->time2;
+            time = (uint8_t)(time + time);
         }
     }
+    part->time = time;
+}
+
+// :5454
+static void lfo_oneshot(struct pmd_qq *part) {
+    uint8_t time = part->time;
+    if (time == 0) return;
+    if (time != 0xff) {
+        time--;
+        part->time = time;
+    }
+    part->lfodat = (int16_t)(part->lfodat + (int16_t)(int8_t)part->step);
+}
+
+// :5470
+static void lfo_kukei(struct pmd_qq *part) {
+    uint16_t value = (uint16_t)((int16_t)(int8_t)part->step * (int16_t)(int8_t)part->time);
+    part->lfodat = (int16_t)value;
+    md_inc(part);
+    part->step = (uint8_t)(0 - part->step);
+}
+
+// :5479
+static void not_nokogiri(struct pmd *pmd, struct pmd_qq *part) {
+    uint8_t step = part->step;
+    if ((step & 0x80) != 0) step = (uint8_t)(0 - step);
+    uint16_t x = (uint16_t)((unsigned)step * part->time);
+    uint16_t r = rnd(pmd, (uint16_t)(x + x));
+    part->lfodat = (int16_t)(r - x);
 }
 
 // :5499
