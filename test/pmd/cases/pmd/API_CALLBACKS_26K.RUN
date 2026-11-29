@@ -1,0 +1,21 @@
+; Driver: pmd
+; Board: 26K
+; Chip: YM2203
+
+main /C
+load ../fixtures/SAMPLE2.M
+mstart
+run b 4
+getfmint
+getefcint
+setfmint
+setefcint
+getfmint
+getefcint
+run b 4
+clrfmint
+run b 4
+clrefcint
+run b 4
+getfmint
+getefcint

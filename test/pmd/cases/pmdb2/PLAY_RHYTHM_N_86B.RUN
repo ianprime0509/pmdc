@@ -6,6 +6,6 @@ main /C /N
 load ../fixtures/RHYTHM.M
 mstart
 status
-run b 8
+run b 300
 status
 mstop

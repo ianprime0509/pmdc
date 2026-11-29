@@ -926,7 +926,7 @@ enum { trans_size = 256 };
 // PCMDRV86.ASM:859
 static void fifo_main(struct pmd *pmd);
 // PCMDRV86.ASM:910
-static void pcm_trans(struct pmd *pmd, uint16_t count);
+static void pcm_trans(struct pmd *pmd, uint16_t count, uint16_t zero_port);
 // PCMDRV86.ASM:1205
 static void play_86pcm(struct pmd *pmd);
 // PCMDRV86.ASM:1300
@@ -3395,16 +3395,17 @@ static void pcm86_vol_out(struct pmd *pmd, uint8_t volume) {
         // sqrt(volume).
         uint8_t rem = volume;
         uint8_t sq = 0;
-        bool carry = true;
+        // The original's stc (and the CF=1 left by cmp al,15) makes the first
+        // sbb of every iteration subtract one more than the second.
         for (;;) {
-            unsigned sub = (unsigned)rem - sq - (carry ? 1 : 0);
-            carry = sub > 0xff;
+            unsigned sub = (unsigned)rem - sq - 1;
+            bool borrow = sub > 0xff;
             rem = (uint8_t)sub;
-            if (carry) break;
+            if (borrow) break;
             sub = (unsigned)rem - sq;
-            carry = sub > 0xff;
+            borrow = sub > 0xff;
             rem = (uint8_t)sub;
-            if (carry) break;
+            if (borrow) break;
             sq++;
             if (sq == 15) break;
         }
@@ -3522,18 +3523,19 @@ static bool add_address(struct pmd *pmd, struct pcm_transfer *t) {
 
 // PCMDRV86.ASM:910
 // Transfers up to `count` stereo samples from the PCM86 data to the FIFO.
-static void pcm_trans(struct pmd *pmd, uint16_t count) {
-    bool usable = pmd->p86 != NULL &&
-                  pmd->p86->get_version(pmd->user_data) >= 0x10 &&
-                  (pmd->size1 | pmd->size2) != 0;
-    if (!usable) {
-        // PCMDRV86.ASM:1193 zero_trans fills the buffer with silence and stops
-        // transferring. The original jumps here before loading dx with the PCM
-        // data port, so its writes land on a leftover port; the FIFO data port
-        // is used here.
+// `zero_port` is the port the original's leftover dx holds when the driver
+// takes zero_trans, which jumps before dx is set to the data port.
+static void pcm_trans(struct pmd *pmd, uint16_t count, uint16_t zero_port) {
+    // PCMDRV86.ASM:1193 zero_trans fills the buffer with silence and stops
+    // transferring. The not-resident and old-version jumps reach it before dx
+    // is loaded with the data port, so `zero_port` holds the caller's leftover
+    // value; the empty-size jump is after it, so that one uses 0xa46c.
+    bool resident = pmd->p86 != NULL && pmd->p86->get_version(pmd->user_data) >= 0x10;
+    if (!resident || (pmd->size1 | pmd->size2) == 0) {
+        uint16_t port = resident ? 0xa46c : zero_port;
         for (uint16_t i = 0; i < count; i++) {
-            outb(pmd, 0xa46c, 0);
-            outb(pmd, 0xa46c, 0);
+            outb(pmd, port, 0);
+            outb(pmd, port, 0);
         }
         pmd->trans_flag = 0;
         return;
@@ -3588,7 +3590,7 @@ static void pcm_trans(struct pmd *pmd, uint16_t count) {
 static void fifo_main(struct pmd *pmd) {
     if (pmd->play86_flag != 0) {
         if (pmd->trans_flag != 0) {
-            pcm_trans(pmd, trans_size / 2);
+            pcm_trans(pmd, trans_size / 2, 0xa468);
         } else {
             // Playing with nothing left to transfer: stop and leave the FIFO
             // interrupt disabled.
@@ -3639,7 +3641,7 @@ static void play_86pcm(struct pmd *pmd) {
     pmd->size2 = pmd->_size2;
     pmd->addsizew = 0;
     pmd->release_flag2 = 0;
-    pcm_trans(pmd, trans_size);
+    pcm_trans(pmd, trans_size, 0xa46a);
 
     // PCMDRV86.ASM:1265 Enable the FIFO interrupt at trans_size bytes.
     value = inb(pmd, 0xa468);
@@ -5812,6 +5814,7 @@ static enum pmd_cmd_result slotdetune_set2(struct pmd *pmd, struct pmd_qq *part,
     if (mask & 4) pmd->slot_detune3 = (uint16_t)(pmd->slot_detune3 + detune);
     if (mask & 8) pmd->slot_detune4 = (uint16_t)(pmd->slot_detune4 + detune);
     pmd->slotdetune_flag = (pmd->slot_detune1 | pmd->slot_detune2 | pmd->slot_detune3 | pmd->slot_detune4) != 0;
+    ch3_setting(pmd, part);
     return PMD_CMD_RETURN;
 }
 
@@ -5828,6 +5831,7 @@ static enum pmd_cmd_result slotdetune_set(struct pmd *pmd, struct pmd_qq *part, 
     if (mask & 4) pmd->slot_detune3 = detune;
     if (mask & 8) pmd->slot_detune4 = detune;
     pmd->slotdetune_flag = (pmd->slot_detune1 | pmd->slot_detune2 | pmd->slot_detune3 | pmd->slot_detune4) != 0;
+    ch3_setting(pmd, part);
     return PMD_CMD_RETURN;
 }
 
