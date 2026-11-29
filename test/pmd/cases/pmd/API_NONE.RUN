@@ -38,6 +38,12 @@ musname
 setfv 42
 fv
 setppsdrv 1
+getfmint
+getefcint
+setfmint
+setefcint
+getfmint
+getefcint
 ppsdrv
 setfv 0
 fv

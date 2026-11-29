@@ -1,0 +1,14 @@
+; Driver: pmdb2
+; Board: 86B
+; Chip: YM2608
+
+main /C
+loadadpcm ../fixtures/ADPCM.ADP
+load ../fixtures/ADPCM.M
+mstart
+run b 8
+pcmefon 0 0x1234 0 60
+run b 8
+pcmefon 0 0x0100 1 30
+run b 8
+status

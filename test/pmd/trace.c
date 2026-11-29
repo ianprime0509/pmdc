@@ -607,6 +607,17 @@ static void hw_remove_fm_timer_handler(void *user_data) {
     t->handler = NULL;
 }
 
+// INT 60h AH=13h/14h callbacks. repro.py's stubs record the same two events.
+static void fm_int_callback(void *user_data) {
+    struct trace *t = user_data;
+    fprintf(t->log, "%" PRIu64 " fmint\n", t->now);
+}
+
+static void efc_int_callback(void *user_data) {
+    struct trace *t = user_data;
+    fprintf(t->log, "%" PRIu64 " efcint\n", t->now);
+}
+
 static const struct pmd_hw trace_hw = {
     .inb = hw_inb,
     .outb = hw_outb,
@@ -1167,6 +1178,27 @@ static void run_actions(void) {
             pmd_fm_effect_on(trace.pmd, (uint8_t)parse_number(rest));
         } else if (strcmp(verb, "fmefoff") == 0) {
             pmd_fm_effect_off(trace.pmd);
+        } else if (strcmp(verb, "setfmint") == 0) {
+            struct pmd_int_handler handler = {fm_int_callback, &trace};
+            pmd_set_fm_int(trace.pmd, handler);
+        } else if (strcmp(verb, "setefcint") == 0) {
+            struct pmd_int_handler handler = {efc_int_callback, &trace};
+            pmd_set_efc_int(trace.pmd, handler);
+        } else if (strcmp(verb, "clrfmint") == 0) {
+            pmd_set_fm_int(trace.pmd, (struct pmd_int_handler){NULL, NULL});
+        } else if (strcmp(verb, "clrefcint") == 0) {
+            pmd_set_efc_int(trace.pmd, (struct pmd_int_handler){NULL, NULL});
+        } else if (strcmp(verb, "getfmint") == 0) {
+            event_ret("fmint", pmd_get_fm_int(trace.pmd).fn != NULL, 0, false);
+        } else if (strcmp(verb, "getefcint") == 0) {
+            event_ret("efcint", pmd_get_efc_int(trace.pmd).fn != NULL, 0, false);
+        } else if (strcmp(verb, "pcmefon") == 0) {
+            long efcnum, deltan, pan, volume;
+            if (sscanf(rest, "%li %li %li %li", &efcnum, &deltan, &pan, &volume) != 4) {
+                fail("pcmefon takes 'N DELTA PAN VOL'");
+            }
+            pmd_pcm_effect(trace.pmd, (uint8_t)efcnum, (uint16_t)deltan, (uint8_t)pan,
+                           (uint8_t)volume);
         } else if (strcmp(verb, "ff") == 0) {
             event_ret("ff", pmd_ff_music(trace.pmd, (uint16_t)parse_number(rest)), 0, false);
         } else if (strcmp(verb, "pause") == 0) {

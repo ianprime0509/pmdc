@@ -1,0 +1,14 @@
+; Driver: pmd86
+; Board: 86B
+; Chip: YM2608
+
+main /C
+loadpcm ../fixtures/PCM86.P86
+load ../fixtures/PCM86.M
+mstart
+run b 8
+pcmefon 0 0x1234 0 60
+run b 8
+pcmefon 1 0x0200 2 30
+run b 8
+status

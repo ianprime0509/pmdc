@@ -1,0 +1,9 @@
+; Driver: pmd86
+; Board: 86B
+; Chip: YM2608
+; Drivers: pps
+
+main /C
+load ../fixtures/DRIVER_CONTROL.M
+mstart
+run b 300

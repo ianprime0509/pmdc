@@ -110,6 +110,10 @@ Every other line is one action, in order.
 | `partmask N` | AH=1Eh, AL=N, `pmd_part_mask` | none |
 | `effon N` / `effoff` | AH=03h/04h, `pmd_eff_on`/`pmd_effoff` | none |
 | `fmefon N` / `fmefoff` | AH=0Ch/0Dh, `pmd_fm_effect_on`/`pmd_fm_effect_off` | none |
+| `pcmefon N DELTA PAN VOL` | AH=0Fh, `pmd_pcm_effect` | none |
+| `setfmint` / `setefcint` | AH=13h/14h, `pmd_set_fm_int`/`pmd_set_efc_int` | `fmint`/`efcint` per callback |
+| `clrfmint` / `clrefcint` | AH=13h/14h with a null handler | none |
+| `getfmint` / `getefcint` | AH=1Fh/20h, `pmd_get_fm_int`/`pmd_get_efc_int` | `ret fmint 00`/`01`, likewise `efcint` |
 | `ff BAR` | AH=1Ch, DX=BAR, `pmd_ff_music` | `ret ff AL` |
 | `pause` / `resume` | AH=1Ah/1Bh, `pmd_pause_on`/`pmd_pause_off` | none |
 | `run b N` | advance until the N-th Timer B interrupt has been handled | `a`/`b`/`ab` lines and `outb`s |
@@ -349,13 +353,33 @@ install, the INT 60h probes, a playback, and the module-loaded control trace.
 
 | Directory | Board | Cases |
 | --- | --- | --- |
-| `pmd` | 26K, 86B, none | `INSTALL_NONE`, `INSTALL_26K`, `INSTALL_86B`, `TIMER_26K`, `API_26K`, `API_NONE`, `DATA_26K`, `PPS_26K`, `PPS_OFF_26K`, `PDR_26K`, `VOICE_26K`, `EFC_26K`, `SSGEFC_26K`, `ENV1_26K`, `ENV1EX_26K`, `ENV2_26K`, `ENV2EX_26K`, `ENVHDR_26K`, `ENV1SLOW_26K`, `ENV1Z_26K`, `ENV2Z_26K`, `LFO_WAVE_26K`, `LFO_SWITCH_26K`, `LFO_DELAY_26K`, `LFO_SLOT_26K`, `LFO_SPEED_26K`, `LFO_TIMER_26K`, `LFO_EDGE_26K`, `LFO_DEPTH_26K`, `LFO_SSG_26K`, `PLAY_SAMPLE`, `PLAY_SAMPLE2`, `PLAY_SSGEG`, `PLAY_86B`, `PLAY_END`, `PLAY_TIMING`, `PLAY_FADE_26K`, `PLAY_FF_26K`, `PLAY_VOLDOWN_26K`, `PLAY_CONTROL`, `USAGE_NONE`, `OPTIONS_26K`, `OPTIONS_RESIDENT_NONE`, `OPTIONS_PRECEDENCE_NONE`, `OPTIONS_ENV_NONE`, `OPTIONS_ERR_M_NONE`, `OPTIONS_ERR_M29_NONE`, `OPTIONS_ERR_V255_NONE`, `OPTIONS_ERR_M255_NONE`, `OPTIONS_MAX_NONE`, `OPTIONS_ENV_OVERSIZE_NONE`, `OPTIONS_ENV_MAX_NONE`, `OPTIONS_PPS_NONE`, `OPTIONS_ERR_TOTAL_NONE`, `OPTIONS_ERR_R_NONE`, `OPTIONS_ERR_PORT_NONE`, `OPTIONS_ERR_HZ_NONE`, `OPTIONS_ERR_WAIT_NONE`, `OPTIONS_ERR_ADPCM_NONE`, `OPTIONS_PORT_86B`, `CHANGE_NONE`, `CHANGE_RESET_26K` |
-| `pmd86` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `API_86B`, `ENV1_86B`, `LFO_PCM86_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `ENVPCM_86B`, `PCM86_86B`, `PCM86_S_86B`, `PCM86_HZ_86B`, `PCM86_HZ4_86B`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_ADPCM_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdppz` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_RESET_86B`, `PPZ_PLAY_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_PPZ_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdppze` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_PLAY_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPCM_TONE_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdva` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `ADPCM_PLAY_VA`, `RHYTHM_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `ENVPCM_VA`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
-| `pmdva1` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET` |
+| `pmd` | 26K, 86B, none | `INSTALL_NONE`, `INSTALL_26K`, `INSTALL_86B`, `TIMER_26K`, `API_26K`, `API_NONE`, `DATA_26K`, `PPS_26K`, `PPS_OFF_26K`, `PDR_26K`, `VOICE_26K`, `EFC_26K`, `SSGEFC_26K`, `ENV1_26K`, `ENV1EX_26K`, `ENV2_26K`, `ENV2EX_26K`, `ENVHDR_26K`, `ENV1SLOW_26K`, `ENV1Z_26K`, `ENV2Z_26K`, `LFO_WAVE_26K`, `LFO_SWITCH_26K`, `LFO_DELAY_26K`, `LFO_SLOT_26K`, `LFO_SPEED_26K`, `LFO_TIMER_26K`, `LFO_EDGE_26K`, `LFO_DEPTH_26K`, `LFO_SSG_26K`, `PLAY_SAMPLE`, `PLAY_SAMPLE2`, `PLAY_SSGEG`, `PLAY_86B`, `PLAY_END`, `PLAY_TIMING`, `PLAY_FADE_26K`, `PLAY_FF_26K`, `PLAY_VOLDOWN_26K`, `PLAY_CONTROL`, `USAGE_NONE`, `OPTIONS_26K`, `OPTIONS_RESIDENT_NONE`, `OPTIONS_PRECEDENCE_NONE`, `OPTIONS_ENV_NONE`, `OPTIONS_ERR_M_NONE`, `OPTIONS_ERR_M29_NONE`, `OPTIONS_ERR_V255_NONE`, `OPTIONS_ERR_M255_NONE`, `OPTIONS_MAX_NONE`, `OPTIONS_ENV_OVERSIZE_NONE`, `OPTIONS_ENV_MAX_NONE`, `OPTIONS_PPS_NONE`, `OPTIONS_ERR_TOTAL_NONE`, `OPTIONS_ERR_R_NONE`, `OPTIONS_ERR_PORT_NONE`, `OPTIONS_ERR_HZ_NONE`, `OPTIONS_ERR_WAIT_NONE`, `OPTIONS_ERR_ADPCM_NONE`, `OPTIONS_PORT_86B`, `CHANGE_NONE`, `CHANGE_RESET_26K`, `PAN_26K`, `PORTAMENTO_26K`, `VOLUME_26K`, `VOLUME_DOWN_26K`, `DETUNE_26K`, `TEMPO_26K`, `TONE_26K`, `TRANSPOSE_26K`, `HEADER_EXTEND_26K`, `FM3_EXTEND_26K`, `KEYON_DELAY_26K`, `LFO_HARDWARE_26K`, `GATE_TIME_26K`, `PSEUDO_ECHO_26K`, `ARPEGGIO_26K`, `LOOP_26K`, `SKIP_26K`, `ENVELOPE_26K`, `LFO_26K`, `DRIVER_CONTROL_26K`, `NOTE_LENGTH_26K`, `TONE_NOISE_26K`, `API_CALLBACKS_26K`, `CHANGE_CALLBACK_26K` |
+| `pmd86` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `API_86B`, `ENV1_86B`, `LFO_PCM86_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `ENVPCM_86B`, `PCM86_86B`, `PCM86_S_86B`, `PCM86_HZ_86B`, `PCM86_HZ4_86B`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PCM_EFFECT_86B` |
+| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_ADPCM_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PCM_EFFECT_86B` |
+| `pmdppz` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_RESET_86B`, `PPZ_PLAY_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_PPZ_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PPZ_COMMANDS_86B` |
+| `pmdppze` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_PLAY_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPCM_TONE_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PPZ_COMMANDS_86B` |
+| `pmdva` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `ADPCM_PLAY_VA`, `RHYTHM_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `ENVPCM_VA`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_VA`, `VOLUME_VA`, `PORTAMENTO_VA` |
+| `pmdva1` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_VA`, `VOLUME_VA`, `PORTAMENTO_VA` |
+
+The `*_26K`, `*_86B` and `*_VA` command cases load the matching module
+from `test/mc/cases`, so the MML command set is compared against the original
+binary's register stream rather than only against `test_pmd.c`. `PAN` covers
+`p`/`px` on the FM, SSG, PCM, ADPCM and PPZ8 parts, `PORTAMENTO` covers `{ }`
+on every part, `VOLUME`/`VOLUME_DOWN`/`PSEUDO_ECHO` cover the absolute,
+relative and `DF`/`DS`/`DP`/`DR`/`DZ` volume commands, `DETUNE` covers
+`D`/`DD`/`DX`/`DM`/`sd`/`sdd`, `TEMPO` the relative `t`/`T` forms, `TONE` the
+`@n,m,o,p` repeat/release and the `s`/`O` FM3 slot and TL commands,
+`HEADER_EXTEND`/`FM3_EXTEND`/`KEYON_DELAY` the FM3 extended parts and
+`FB`/`sk`, `LFO_HARDWARE` the `H`/`#` hardware LFO, `GATE_TIME` the `q`/`Q`
+gate commands, `DRIVER_CONTROL` the `F`/`m`/`~`/`Z`/`y`/`N`/`n` driver
+commands (with PPSDRV resident for the `n` PPS range), `NOTE_LENGTH` the `C`
+clock command, `TONE_NOISE` the SSG `P`/`w` noise commands, `LOOP`/`SKIP`
+the loop and skip commands, and `ENVELOPE`/`LFO` the general envelope and LFO
+commands. `PPZ_COMMANDS` adds a PPZ8 extension-part module with portamento,
+pan, fine pan, loop setup and the part mask. `API_CALLBACKS_26K` covers the
+INT 60h AH=13h/14h/1Fh/20h callback entries, their timer invocations, and the
+argument-less clear, while `CHANGE_CALLBACK_26K` covers the `rescut_cant`
+refusal of `/R`; `PCM_EFFECT_86B` covers AH=0Fh on the ADPCM and PCM86 drivers.
 
 What the `pmd` cases cover:
 
@@ -495,7 +519,13 @@ which is how `play_init` detects `prg_flg == 0` and reads voices from `tondat`.
 16-byte header, 256 six-byte start/size entries (voice 0 is a long sine and
 voice 1 a short ramp), and 4 KiB of sample data. `loadpcm` uses it to fill the
 voice table and the fake P86DRV's area on both hosts. `ADPCM.M` has an ADPCM
-part and comes from `test/mc/cases/ADPCM.MML`. `ADPCM.ADP` follows the same
+part and comes from `test/mc/cases/ADPCM.MML`. The command-coverage fixtures
+(`PAN.M`, `PORTAMENTO.M`, `VOLUME.M`, `VOLUME_DOWN.M`, `DETUNE.M`, `TEMPO.M`,
+`TONE.M`, `TRANSPOSE.M`, `HEADER_EXTEND.M`, `FM3_EXTEND.M`, `KEYON_DELAY.M`,
+`LFO_HARDWARE.M`, `GATE_TIME.M`, `PSEUDO_ECHO.M`, `ARPEGGIO.M`, `LOOP.M`,
+`SKIP.M`, `ENVELOPE.M`, `LFO.M`, `DRIVER_CONTROL.M`, `NOTE_LENGTH.M`,
+`TONE_NOISE.M`, and `PPZ_COMMANDS.M`) are the outputs of the matching
+`test/mc/cases` sources; `PPZ_COMMANDS.MML` was added with the trace suite. `ADPCM.ADP` follows the same
 shape as the `.P86` file with four-byte start/stop entries and a sample image:
 voice 0 runs from 26h to 66h and voice 1 from 66h to 6Eh in the units the
 driver writes to the chip, and the image is 6Eh*32 bytes so the rhythm-style
@@ -519,6 +549,19 @@ playback registers, and rhythm ROM. Still open:
   the same position: their fields are reported by the status, but they change
   no register write (`/W` and `/A` only scale delay loops, which the hosts
   leave out).
+- The ADPCM RAM check's medium-speed retry, its low-speed fallback, and the
+  YMF288/BRDY-timeout detection: the fake board always answers BRDY, so only
+  the first successful speed is reached. `test_pmd.c` scripts those read-backs.
+- The PCM and PPZ8 parts' end-of-music, loop, and part-revive edges, and the
+  PCM86 pan modes and transfer wrap arithmetic, are not all reached by the
+  current modules; `test_pmd.c` keeps the remaining edge assertions.
+- The `mstart`/`mstop` deferral paths and the INT 60h reentrancy classes need
+  a callback that itself issues INT 60h. The callback stubs only record their
+  invocation, so those classes remain unit-tested.
+- The PPZ8 fake resident returns a zero voice-table entry, so the nonzero
+  loop/rate arithmetic is only exercised by `test_pmd.c`.
+- The `sync` and `vsync` builds have no reference binary, so their timer paths
+  stay in `test_pmd.c`.
 
 To add a case: write `NAME.RUN` (plus any fixture) in the driver's directory,
 regenerate the goldens with `repro.py`, and run `zig build test-pmd-traces`.

@@ -72,6 +72,12 @@ PPSDRV_ENTRY = 0x0100
 PPZ8_ENTRY = 0x0200
 PPZ8_FMINT = 0x0220
 PPZ8_FMINT_ADDR = DRIVER_SEG * 16 + PPZ8_FMINT
+# The INT 60h AH=13h/14h callback stubs. They are a bare retf recorded by a
+# code hook, so the driver's far call has somewhere to return from.
+CALLBACK_FM = 0x0240
+CALLBACK_FM_ADDR = DRIVER_SEG * 16 + CALLBACK_FM
+CALLBACK_EFC = 0x0250
+CALLBACK_EFC_ADDR = DRIVER_SEG * 16 + CALLBACK_EFC
 # The fake P86DRV: an INT 65h handler with the "P86" residency signature, and
 # the 64 KiB PCM86 sample area its get_data_offset resolves. A full segment of
 # zeroed memory backs the area so a transfer that reads past the fixture data
@@ -493,10 +499,14 @@ class Machine:
         self.mu.hook_add(UC_HOOK_INSN, self._on_out, None, 1, 0, UC_X86_INS_OUT)
         self.mu.hook_add(UC_HOOK_INSN, self._on_in, None, 1, 0, UC_X86_INS_IN)
         self.mu.hook_add(UC_HOOK_CODE, self._on_trap, None, TRAP_ADDR, TRAP_ADDR + 1)
+        self.mu.hook_add(UC_HOOK_CODE, self._on_callback, None,
+                         CALLBACK_FM_ADDR, CALLBACK_EFC_ADDR + 1)
         if "ppz8" in script.drivers:
             self.mu.hook_add(UC_HOOK_CODE, self._on_fmint, None,
                              PPZ8_FMINT_ADDR, PPZ8_FMINT_ADDR + 1)
         self.mu.mem_write(TRAP_ADDR, b"\xf4")
+        self.mu.mem_write(CALLBACK_FM_ADDR, b"\xcb")
+        self.mu.mem_write(CALLBACK_EFC_ADDR, b"\xcb")
         self._load_com()
 
     # -- Loading ---------------------------------------------------------
@@ -777,6 +787,12 @@ class Machine:
         if address == PPZ8_FMINT_ADDR:
             self.record.write(f"{self.now} ppz8 fmint\n")
 
+    def _on_callback(self, mu, address, size, user_data) -> None:
+        if address == CALLBACK_FM_ADDR:
+            self.record.write(f"{self.now} fmint\n")
+        elif address == CALLBACK_EFC_ADDR:
+            self.record.write(f"{self.now} efcint\n")
+
     def _int21(self) -> None:
         ax = self.mu.reg_read(UC_X86_REG_AX)
         ah = (ax >> 8) & 0xFF
@@ -847,13 +863,17 @@ class Machine:
 
     # -- INT 60h calls ---------------------------------------------------
 
-    def api(self, ah: int, al: int = 0, dx: int = 0) -> dict[str, int]:
+    def api(self, ah: int, al: int = 0, dx: int = 0, cx: int = 0,
+            ds: int | None = None) -> dict[str, int]:
         saved_ss = self.mu.reg_read(UC_X86_REG_SS)
         saved_sp = self.mu.reg_read(UC_X86_REG_SP)
         self.mu.reg_write(UC_X86_REG_SS, CALL_STACK_SEG)
         self.mu.reg_write(UC_X86_REG_SP, 0xFFF0)
         self.mu.reg_write(UC_X86_REG_AX, (ah << 8) | al)
         self.mu.reg_write(UC_X86_REG_DX, dx)
+        self.mu.reg_write(UC_X86_REG_CX, cx)
+        if ds is not None:
+            self.mu.reg_write(UC_X86_REG_DS, ds)
 
         handler = struct.unpack("<HH", self.mu.mem_read(0x60 * 4, 4))
         self._push_frame(TRAP_SEG, TRAP_OFF)
@@ -1044,6 +1064,23 @@ class Machine:
                     "partmask": 0x1E, "effon": 0x03, "fmefon": 0x0C,
                 }[verb]
                 self.api(command, al=int(rest, 0) & 0xFF)
+            elif verb in ("setfmint", "setefcint"):
+                command = 0x13 if verb == "setfmint" else 0x14
+                stub = CALLBACK_FM if verb == "setfmint" else CALLBACK_EFC
+                self.api(command, dx=stub, ds=DRIVER_SEG)
+            elif verb in ("clrfmint", "clrefcint"):
+                command = 0x13 if verb == "clrfmint" else 0x14
+                self.api(command, dx=0, ds=0)
+            elif verb in ("getfmint", "getefcint"):
+                command = 0x1F if verb == "getfmint" else 0x20
+                result = self.api(command)
+                name = "fmint" if verb == "getfmint" else "efcint"
+                present = 1 if (result["ds"] | result["dx"]) != 0 else 0
+                self.record.write(f"{self.now} ret {name} {present:02x}\n")
+            elif verb == "pcmefon":
+                efcnum, deltan, pan, volume = (int(v, 0) for v in rest.split())
+                self.api(0x0F, al=efcnum & 0xFF, dx=deltan & 0xFFFF,
+                         cx=((pan & 0xFF) << 8) | (volume & 0xFF))
             elif verb in ("effoff", "fmefoff"):
                 self.api(0x04 if verb == "effoff" else 0x0D)
             elif verb == "ff":

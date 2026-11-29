@@ -1,0 +1,8 @@
+; Driver: pmdva1
+; Board: VA
+; Chip: YM2203
+
+main /C
+load ../fixtures/VOLUME.M
+mstart
+run b 600

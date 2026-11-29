@@ -978,7 +978,6 @@ static void test_usage(void) {
     }
 }
 
-
 #if ppz
 // :10164 /Z's protection handshake and the /Z stop sequence are in PPZ_86B and
 // PPZ_RESET_86B. Only the interrupt-level mismatch is not expressible in a
@@ -1124,7 +1123,6 @@ static void test_board_present(void) {
     append(expected, sizeof(expected), mes_exit);
     append(expected, sizeof(expected), mes_key);
     CHECK_OUTPUT_EQUALS(expected);
-
 
     free_pmd(pmd);
 }
@@ -1299,7 +1297,6 @@ static void test_board_present(void) {
     append(expected, sizeof(expected), mes_key);
     CHECK_OUTPUT_EQUALS(expected);
 
-
     free_pmd(pmd);
 }
 #endif
@@ -1363,7 +1360,6 @@ static void test_board_present(void) {
     CHECK_EQ(pmd->kp_rhythm_flag, 1);
     CHECK_EQ(pmd->pcm_gs_flag, 1);
     CHECK(strcmp(pmd->mes_ongen1, "YM2608") == 0);
-
 
     char expected[test_out_size] = "";
     append(expected, sizeof(expected), mes_title);
@@ -1433,7 +1429,6 @@ static void test_board_present(void) {
     CHECK(strcmp(pmd->mes_ongen1, "YMF288") == 0);
     CHECK_EQ(pmd->pcm_gs_flag, 1);
 
-
     char expected[test_out_size] = "";
     append(expected, sizeof(expected), mes_title);
     append(expected, sizeof(expected), pmd->mes_int);
@@ -1489,7 +1484,6 @@ static void test_board_present(void) {
     CHECK(strcmp(pmd->mes_ongen1, "YM2608") == 0);
     CHECK_EQ(pmd->wait_clock, 1);
     CHECK_EQ(pmd->wait1_clock, 1);
-
 
     char expected[test_out_size] = "";
     append(expected, sizeof(expected), mes_title);
@@ -1582,7 +1576,6 @@ static void test_board_present(void) {
     append(expected, sizeof(expected), mes_exit);
     append(expected, sizeof(expected), mes_key);
     CHECK_OUTPUT_EQUALS(expected);
-
 
     free_pmd(pmd);
 
@@ -2061,14 +2054,6 @@ static void load_module(struct pmd *pmd, const uint8_t *part, size_t len) {
     pmd->mmlbuf[23] = 0;
 }
 
-// Loads a stream into the SSG1 part (part 7).
-static void load_ssg_module(struct pmd *pmd, const uint8_t *part, size_t len) {
-    load_empty_module(pmd);
-    load_part(pmd, test_part_ssg1, 24, part, len);
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-}
-
 static struct pmd *setup_playback(void) {
     struct pmd *pmd = new_timer_pmd();
     ctx.script = NULL;
@@ -2152,53 +2137,6 @@ static void test_playback_note_repeat(void) {
     free_pmd(pmd);
 }
 
-// :5274 toneadr_calc: the program-change area holds 26-byte entries, one
-// program number byte followed by 25 voice bytes.
-static void test_playback_program_voice(void) {
-    struct pmd *pmd = setup_playback();
-    uint8_t *m = pmd->mmlbuf;
-    enum {
-        part_off = 26,
-        prg_off = 0x80,
-    };
-
-    memset(m, 0, 0x200);
-    for (int i = 1; i < 11; i++) {
-        m[2 * i] = 0x60;
-        m[2 * i + 1] = 0;
-    }
-    m[0x60] = 0x80;
-    // A first part offset other than 2 * (max_part2 + 1) announces the
-    // program area, whose offset sits in the word after the part table.
-    m[0] = part_off;
-    m[24] = prg_off;
-    m[25] = 0;
-
-    uint8_t *entry0 = m + prg_off;
-    uint8_t *entry1 = entry0 + 26;
-    entry0[0] = 0;
-    entry1[0] = 1;
-    for (int i = 1; i < 26; i++) {
-        entry0[i] = 0x11;
-        entry1[i] = 0x22;
-    }
-
-    static const uint8_t part[] = {0xff, 1, 0x80}; // '@1'
-    memcpy(m + part_off, part, sizeof(part));
-
-    start_playback(pmd);
-    run_timer_b(pmd);
-
-    struct pmd_qq *di = &pmd->parts[0];
-    CHECK_EQ(di->voicenum, 1);
-    // With no slot mask the tone address only reaches the TL work area.
-    CHECK_EQ(di->slot1, 0x22);
-    CHECK_EQ(di->slot3, 0x22);
-    CHECK_EQ(di->slot2, 0x22);
-    CHECK_EQ(di->slot4, 0x22);
-    free_pmd(pmd);
-}
-
 // :4549 fm_block_calc: the upper bound is 26ah * 2 (4d4h), not the 4d2h its
 // stale comment names. Landing on 4d2h exactly oscillates forever otherwise.
 static void test_playback_detune_block(void) {
@@ -2211,30 +2149,6 @@ static void test_playback_detune_block(void) {
     // 226ah - 2 is below the C block's range, so the block drops to 3.
     CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xa4, 0x1c));
     CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xa0, 0xd2));
-    free_pmd(pmd);
-}
-
-// :3545/:3613 'L': the end marker loops back to the saved address.
-static void test_playback_loop(void) {
-    struct pmd *pmd = setup_playback();
-    static const uint8_t part[] = {0x40, 1, 0xf6, 0x41, 1, 0x80};
-    load_module(pmd, part, sizeof(part));
-    start_playback(pmd);
-
-    run_timer_b(pmd); // first note
-    run_timer_b(pmd); // 'L' then the second note
-    struct pmd_qq *di = &pmd->parts[0];
-    CHECK(di->partloop == pmd->mmlbuf + 27);
-    CHECK_EQ(di->onkai, 0x41);
-    CHECK_EQ(di->keyon_flag, 2);
-
-    run_timer_b(pmd); // end marker loops to partloop
-    // The loop flag was consumed before mmain cleared the per-part check.
-    CHECK_EQ(pmd->loop_work, 1);
-    CHECK_EQ(di->loopcheck, 0);
-    CHECK_EQ(di->keyon_flag, 3);
-    CHECK_EQ(di->onkai, 0x41);
-
     free_pmd(pmd);
 }
 
@@ -2286,79 +2200,12 @@ static void test_playback_keys(void) {
     free_pmd(pmd);
 }
 
+#if !sync
 // Writes one 32-byte voice into the direct voice area (tondat).
 static void set_voice(struct pmd *pmd, uint8_t num, const uint8_t *voice) {
     memcpy(pmd->tondat + (size_t)num * 32, voice, 32);
 }
-
-// :5144 ':'/'@' voice change: ALG/FB, the parameter walk, and the carrier.
-static void test_playback_voice(void) {
-    struct pmd *pmd = setup_playback();
-    // DT/ML, TL, the 16 remaining parameters, then ALG 1 / FB 0.
-    static const uint8_t voice[32] = {
-        0x11, 0x22, 0x33, 0x44, // DT/ML
-        0x15, 0x26, 0x37, 0x48, // TL
-        0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,
-        0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x60,
-        0x01, // ALG 1 / FB 0
-    };
-    set_voice(pmd, 0, voice);
-    static const uint8_t part[] = {0xff, 0, 0x40, 1, 0x80};
-    load_module(pmd, part, sizeof(part));
-    start_playback(pmd);
-
-    run_timer_b(pmd);
-
-    struct pmd_qq *di = &pmd->parts[0];
-    CHECK_EQ(di->voicenum, 0);
-    // The voice's ALG/FB is applied; af_check is clear during a '@'.
-    CHECK_EQ(di->alg_fb, 0x01);
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xb0, 0x01));
-    // The voice's carrier mask becomes the part's.
-    CHECK_EQ(di->carrier, 0x80);
-    CHECK_EQ(di->volmask, 0x80);
-    CHECK_EQ(di->_volmask, 0x80);
-    // :5220 the parameter walk: DT/ML at 30h, TL at 40h, the rest at 50h+.
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x30, 0x11));
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x3c, 0x44));
-    // The TL loop only writes the modulators (carrier_table's inverted mask).
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x40, 0x15));
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x44, 0x26));
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x48, 0x37));
-    CHECK(!has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x4c, 0x48));
-    // The rotated neiromask covers all sixteen remaining parameters.
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x50, 0x51));
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x7c, 0x5c));
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x8c, 0x60));
-    // :5258 the slot TLs are kept in the work area.
-    CHECK_EQ(di->slot1, 0x15);
-    CHECK_EQ(di->slot3, 0x26);
-    CHECK_EQ(di->slot2, 0x37);
-    CHECK_EQ(di->slot4, 0x48);
-
-    free_pmd(pmd);
-}
-
-// :2213 'b6' with bit 7 set is the relative FB change; the FB lands in the
-// high nibble of B0h and the ALG bits are preserved.
-static void test_playback_fb_relative(void) {
-    struct pmd *pmd = setup_playback();
-    static const uint8_t voice[32] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                                      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x26};
-    set_voice(pmd, 0, voice);
-    // '@0', then 'b6' with FB += 1.
-    static const uint8_t part[] = {0xff, 0, 0xb6, 0x81, 0x40, 1, 0x80};
-    load_module(pmd, part, sizeof(part));
-    start_playback(pmd);
-
-    run_timer_b(pmd);
-
-    struct pmd_qq *di = &pmd->parts[0];
-    CHECK_EQ(di->alg_fb, 0x2e); // ALG 6, FB 5
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xb0, 0x2e));
-
-    free_pmd(pmd);
-}
+#endif
 
 // Part 11 selects pattern 0 from the rhythm address table; the pattern is a
 // hit, its length, then the end marker.
@@ -2424,63 +2271,6 @@ static void test_playback_rhythm(void) {
     free_pmd(pmd);
 }
 
-#if board2
-// :4064 '\v': the rhythm instrument number is 1-based, so rdat is addressed
-// as `rdat-1 + n` and the register is 17h + n.
-static void test_playback_rhythm_volume(void) {
-    struct pmd *pmd = setup_playback();
-    static const uint8_t part[] = {0xea, 0x30, 0x40, 1, 0x80}; // '\vb16'
-    load_module(pmd, part, sizeof(part));
-    start_playback(pmd);
-
-    run_timer_b(pmd);
-    // opn_init leaves every slot at pan L+R; only the bass drum changes.
-    CHECK_EQ(pmd->rdat[0], 0xd0);
-    CHECK_EQ(pmd->rdat[1], 0xcf);
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x18, 0xd0));
-    free_pmd(pmd);
-}
-#endif
-
-// :5612 seinit: a zero attack rate starts the envelope in decay at the peak
-// volume; a non-zero one keeps the attack phase.
-static void test_playback_psg_envelope(void) {
-    // 'y' pat/pv2/pr1/pr2, then a note and the end marker.
-    static const uint8_t decay[] = {0xf0, 0x00, 0x09, 0x02, 0x02, 0x40, 1, 0x80};
-    struct pmd *pmd = setup_playback();
-    load_ssg_module(pmd, decay, sizeof(decay));
-    start_playback(pmd);
-
-    run_timer_b(pmd);
-
-    struct pmd_qq *di = pmd->part_data_table[test_part_ssg1];
-    CHECK_EQ(di->pat, 0);
-    CHECK_EQ(di->patb, 0);
-    CHECK_EQ(di->envf, 1); // ATTACK=0: straight to decay
-    CHECK_EQ(di->penv, 9); // pv2
-    CHECK_EQ(di->pr1, 2);
-    CHECK_EQ(di->pr2, 2);
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x08, 15));
-    // keyonp enables the part's own PSG channel, part G being partb 1, whose
-    // tone bit in PSG register 07h is bit 0.
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x07, 0x08));
-    free_pmd(pmd);
-
-    static const uint8_t attack[] = {0xf0, 0x05, 0x09, 0x02, 0x02, 0x40, 1, 0x80};
-    pmd = setup_playback();
-    load_ssg_module(pmd, attack, sizeof(attack));
-    start_playback(pmd);
-
-    run_timer_b(pmd);
-
-    di = pmd->part_data_table[test_part_ssg1];
-    CHECK_EQ(di->pat, 5);
-    CHECK_EQ(di->envf, 0); // attack phase
-    CHECK_EQ(di->penv, 0);
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0x08, 8));
-    free_pmd(pmd);
-}
-
 // :7864 the rewind key is GRPH+SHIFT, distinct from GRPH+CTRL (fast forward).
 // A rewind restarts the module and skips to the previous bar; this module ends
 // during the skip, which is ff_music_main's past-the-end path.
@@ -2519,139 +2309,6 @@ static void test_playback_rewind_key(void) {
     run_timer_b(pmd);
     CHECK_EQ(pmd->TimerB_speed, 100);
 
-    free_pmd(pmd);
-}
-
-// :1215 calc_q: the 'q'/'Q' scaling, the 'q' minimum-gate floor, and 'QR'.
-static void test_playback_gate(void) {
-    // q 8, Q 40h: 8 + ((leng 4 * 40h) >> 8) = 9.
-    static const uint8_t scaled[] = {0xfe, 8, 0xc4, 0x40, 0x40, 4, 0x80};
-    struct pmd *pmd = setup_playback();
-    load_module(pmd, scaled, sizeof(scaled));
-    start_playback(pmd);
-    run_timer_b(pmd);
-    CHECK_EQ(pmd->parts[0].qdata, 8);
-    CHECK_EQ(pmd->parts[0].qdatb, 0x40);
-    CHECK_EQ(pmd->parts[0].qdat, 9);
-    free_pmd(pmd);
-
-    // q 8, qdat2 (0b3h) 2: the gate is clipped to leng - qdat2.
-    static const uint8_t floor[] = {0xfe, 8, 0xb3, 2, 0x40, 4, 0x80};
-    pmd = setup_playback();
-    load_module(pmd, floor, sizeof(floor));
-    start_playback(pmd);
-    run_timer_b(pmd);
-    CHECK_EQ(pmd->parts[0].qdatb, 0);
-    CHECK_EQ(pmd->parts[0].qdat, 2);
-    free_pmd(pmd);
-
-    // The same floor below the note length borrows and zeroes the gate.
-    static const uint8_t over[] = {0xfe, 8, 0xb3, 5, 0x40, 4, 0x80};
-    pmd = setup_playback();
-    load_module(pmd, over, sizeof(over));
-    start_playback(pmd);
-    run_timer_b(pmd);
-    CHECK_EQ(pmd->parts[0].qdat, 0);
-    free_pmd(pmd);
-
-    // QR 7fh adds and QR ffh subtracts rnd(128); seed 1 makes rnd return 1.
-    static const uint8_t plus[] = {0xfe, 8, 0xb1, 0x7f, 0x40, 4, 0x80};
-    pmd = setup_playback();
-    load_module(pmd, plus, sizeof(plus));
-    pmd->seed = 1;
-    start_playback(pmd);
-    run_timer_b(pmd);
-    CHECK_EQ(pmd->parts[0].qdat3, 0x7f);
-    CHECK_EQ(pmd->parts[0].qdat, 9);
-    free_pmd(pmd);
-
-    static const uint8_t minus[] = {0xfe, 8, 0xb1, 0xff, 0x40, 4, 0x80};
-    pmd = setup_playback();
-    load_module(pmd, minus, sizeof(minus));
-    pmd->seed = 1;
-    start_playback(pmd);
-    run_timer_b(pmd);
-    CHECK_EQ(pmd->parts[0].qdat3, 0xff);
-    CHECK_EQ(pmd->parts[0].qdat, 7);
-    free_pmd(pmd);
-}
-
-// :3085 'da' portamento: the note pair, the signed division into porta_num2
-// and porta_num3, and one porta_calc step on the following tick.
-static void test_playback_porta(void) {
-    // C4 then D4, length 10: (28fh - 26ah) / 10 = 3 remainder 7.
-    static const uint8_t part[] = {0xda, 0x40, 0x41, 10, 0x80};
-    struct pmd *pmd = setup_playback();
-    load_module(pmd, part, sizeof(part));
-    start_playback(pmd);
-
-    run_timer_b(pmd);
-
-    struct pmd_qq *di = &pmd->parts[0];
-    CHECK_EQ(di->fnum, 0x226a); // the source pitch is left in place
-    CHECK_EQ(di->onkai, 0x40);
-    CHECK_EQ(di->leng, 10);
-    CHECK_EQ(di->lfoswi & 8, 8);
-    CHECK_EQ(di->porta_num, 0);
-    CHECK_EQ(di->porta_num2, 3);
-    CHECK_EQ(di->porta_num3, 7);
-
-    // The next tick runs porta_calc: porta_num += 3, then the remainder pulls
-    // it up by one more and counts down.
-    run_timer_b(pmd);
-    CHECK_EQ(di->porta_num, 4);
-    CHECK_EQ(di->porta_num3, 6);
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xa4, 0x22));
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xa0, 0x6e));
-
-    free_pmd(pmd);
-}
-
-// :5341 lfo/lfo_main for the triangle and square waveforms.
-static void test_playback_lfo(void) {
-    static const uint8_t part[] = {0x40, 20, 0x80};
-    struct pmd *pmd = setup_playback();
-    load_module(pmd, part, sizeof(part));
-    start_playback(pmd);
-
-    // Play the note, then configure a triangle LFO on the part work.
-    run_timer_b(pmd);
-    struct pmd_qq *di = &pmd->parts[0];
-    di->lfoswi = 1;
-    di->lfo_wave = 0;
-    di->delay = 0;
-    di->speed = 1;
-    di->speed2 = 1;
-    di->step = 2;
-    di->time = 0xff;
-
-    // The triangle adds the step every tick and holds time at ffh.
-    run_timer_b(pmd);
-    CHECK_EQ(di->lfodat, 2);
-    CHECK_EQ(di->time, 0xff);
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xa0, 0x6c));
-
-    run_timer_b(pmd);
-    CHECK_EQ(di->lfodat, 4);
-    CHECK(has_reg_write(pmd->fm1_port1, pmd->fm1_port2, 0xa0, 0x6e));
-    free_pmd(pmd);
-
-    // The square sets lfodat to step * time outright and flips the step.
-    pmd = setup_playback();
-    load_module(pmd, part, sizeof(part));
-    start_playback(pmd);
-    run_timer_b(pmd);
-    di = &pmd->parts[0];
-    di->lfoswi = 1;
-    di->lfo_wave = 2;
-    di->delay = 0;
-    di->speed = 1;
-    di->step = 3;
-    di->time = 2;
-
-    run_timer_b(pmd);
-    CHECK_EQ(di->lfodat, 6);
-    CHECK_EQ(di->step, 0xfd);
     free_pmd(pmd);
 }
 
@@ -2793,42 +2450,6 @@ static void test_int60_get_memo(void) {
     m[0x3e] = 0x41;
     m[0x3f] = 0x00;
     CHECK(pmd_get_memo(pmd, 0) == NULL);
-
-    free_pmd(pmd);
-}
-
-// :6504 The callbacks and the removal lock they take.
-static void test_int60_callbacks(void) {
-    struct pmd *pmd = setup_playback();
-
-    struct pmd_int_handler handler = {test_fm_callback, pmd};
-    pmd_set_fm_int(pmd, handler);
-    CHECK(pmd->fmint.fn == test_fm_callback);
-    CHECK(pmd->fmint.user_data == pmd);
-    CHECK_EQ(pmd->intfook_flag, 1);
-    CHECK_EQ(pmd->rescut_cant, 0x80);
-
-    struct pmd_int_handler got = pmd_get_fm_int(pmd);
-    CHECK(got.fn == test_fm_callback);
-    CHECK(got.user_data == pmd);
-
-    handler.fn = test_efc_callback;
-    pmd_set_efc_int(pmd, handler);
-    CHECK(pmd->efcint.fn == test_efc_callback);
-    CHECK_EQ(pmd->intfook_flag, 3);
-    CHECK_EQ(pmd->rescut_cant, 0xc0);
-    got = pmd_get_efc_int(pmd);
-    CHECK(got.fn == test_efc_callback);
-
-    // :6513 A null handler clears its flag and its part of the lock.
-    pmd_set_fm_int(pmd, (struct pmd_int_handler){NULL, NULL});
-    CHECK(pmd->fmint.fn == NULL);
-    CHECK_EQ(pmd->intfook_flag, 2);
-    CHECK_EQ(pmd->rescut_cant, 0x40);
-    pmd_set_efc_int(pmd, (struct pmd_int_handler){NULL, NULL});
-    CHECK(pmd->efcint.fn == NULL);
-    CHECK_EQ(pmd->intfook_flag, 0);
-    CHECK_EQ(pmd->rescut_cant, 0);
 
     free_pmd(pmd);
 }
@@ -3624,34 +3245,7 @@ static void test_ymfm_rom(void) {
     rmdir(dir);
 }
 
-
 #if ppz
-// The PPZ8 driver calls mstart (:461-486) and opn_init (:848) make.
-static void test_ppz8_start(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->ppz8 = &mock_ppz8;
-    pmd->ppz_call_seg = 1;
-
-    start_playback(pmd);
-    CHECK_EQ(ctx.ppz_inits, 1);
-    CHECK_EQ(ctx.ppz_stop_alls, 1);
-    CHECK_EQ(ctx.ppz_removal_calls, 1);
-    CHECK(ctx.ppz_removal_protect);
-    // opn_init pans all eight PPZ8 channels to the centre.
-    for (int ch = 0; ch < 8; ch++) {
-        CHECK_EQ(ctx.ppz_pans[ch], 1);
-        CHECK_EQ(ctx.ppz_pan[ch], 5);
-    }
-
-    // silence (called by mstop) stops the FIFO interrupt and keys off all
-    // eight channels.
-    ctx.ppz_fifo_stops = 0;
-    for (int ch = 0; ch < 8; ch++) ctx.ppz_keyoffs[ch] = 0;
-    CHECK(pmd_mstop_f(pmd));
-    CHECK_EQ(ctx.ppz_fifo_stops, 1);
-    for (int ch = 0; ch < 8; ch++) CHECK_EQ(ctx.ppz_keyoffs[ch], 1);
-    free_pmd(pmd);
-}
 
 // A PPZ8 part's note, volume, tone, and pan through the vtable. The
 // part addresses come from the PCM part's 0b4h command, as in a real module.
@@ -3730,318 +3324,6 @@ static void test_ppz8_part(void) {
     di = &pmd->parts[test_part_ppz1];
     CHECK_EQ(di->fnum, 0x8000);
     CHECK_EQ(ctx.ppz_keyons[0], 0);
-    free_pmd(pmd);
-}
-
-// ppz_mml_part_mask (0c0h) masks and revives a PPZ8 part.
-static void test_ppz8_mml_mask(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->ppz8 = &mock_ppz8;
-    pmd->ppz_call_seg = 1;
-
-    static const uint8_t pcm_part[] = {
-        0xb4, 0x30, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0x80,
-    };
-    static const uint8_t ppz_part[] = {0x40, 1, 0xc0, 1, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, pcm_part, sizeof(pcm_part));
-    memcpy(pmd->mmlbuf + 0x30, ppz_part, sizeof(ppz_part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-
-    start_playback(pmd);
-    run_timer_b(pmd);
-    struct pmd_qq *di = &pmd->parts[test_part_ppz1];
-    CHECK_EQ(ctx.ppz_keyons[0], 1);
-    run_timer_b(pmd);
-    CHECK_EQ(di->partmask & 0x40, 0x40);
-    // mstop's silence keyed all channels off once at mstart.
-    CHECK_EQ(ctx.ppz_keyoffs[0], 2);
-    free_pmd(pmd);
-}
-#endif
-
-#if board2 && pcm
-// The PCM86 path. A note loads its voice, starts the FIFO transfer,
-// and advances through fifo_main.
-static void test_pcm86_part(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->p86 = &mock_p86;
-    pmd->pcm_table.pcm86.pcmadrs[0].offset = 0x100;
-    pmd->pcm_table.pcm86.pcmadrs[0].size = 0x0400;
-
-    // Voice 0, a note, and the end marker.
-    static const uint8_t part[] = {0xff, 0, 0x40, 1, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-
-    ctx.write_count = 0;
-    start_playback(pmd);
-    run_timer_b(pmd);
-
-    struct pmd_qq *di = &pmd->parts[test_part_pcm];
-    CHECK_EQ(di->voicenum, 0);
-    CHECK_EQ(di->onkai, 0x40);
-    CHECK_EQ(pmd->_start_ofs, 0x100);
-    CHECK_EQ(pmd->_size1, 0x0400);
-    CHECK_EQ(pmd->play86_flag, 1);
-    CHECK_EQ(pmd->trans_flag, 1);
-    // play_86pcm's first transfer: one EMS push/pop and one data lookup.
-    CHECK_EQ(ctx.p86_pushes, 1);
-    CHECK_EQ(ctx.p86_pops, 1);
-    CHECK_EQ(ctx.p86_data_calls, 1);
-    CHECK_EQ(ctx.p86_offset, 0x100);
-    // The volume register runs inverted (0Ah is the minimum).
-    CHECK(has_write(0xa466, (uint8_t)((0xa0 | (((128 >> 4) & 0x0f) ^ 0x0f)))));
-    // The transferred samples advanced the cursor and used up the size.
-    CHECK(pmd->start_ofs > 0x100);
-    CHECK(pmd->size1 < 0x0400);
-
-    // A FIFO interrupt transfers the next buffer.
-    ctx.fifo_pending = true;
-    ctx.p86_pushes = 0;
-    ctx.p86_pops = 0;
-    run_fm_handler(pmd);
-    CHECK_EQ(ctx.p86_pushes, 1);
-    CHECK_EQ(ctx.p86_pops, 1);
-    CHECK_EQ(pmd->play86_flag, 1);
-
-    // Stopping the music stops the PCM86 and silences the FIFO.
-    ctx.write_count = 0;
-    CHECK(pmd_mstop_f(pmd));
-    CHECK_EQ(pmd->play86_flag, 0);
-    CHECK_EQ(pmd->trans_flag, 0);
-    CHECK(has_write(0xa468, 0x00)); // playback stopped
-    free_pmd(pmd);
-}
-
-// /HZ rewrites the table fnumsetm reads, which the PCM86 pitch then
-// follows.
-static void test_pcm86_freq_table(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->p86 = &mock_p86;
-
-    static const uint8_t part[] = {0xff, 0, 0x40, 1, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-
-    start_playback(pmd);
-    run_timer_b(pmd);
-    uint16_t fnum = pmd->parts[test_part_pcm].fnum;
-    uint16_t fnum2 = pmd->parts[test_part_pcm].fnum2;
-
-    // The same note with a different /HZ table must produce a new pitch.
-    free_pmd(pmd);
-
-    pmd = new_timer_pmd();
-    pmd->p86 = &mock_p86;
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-    // Rewrite the o5 C entry (index 48) to a different addsize pair.
-    pmd->pcm_tune_data[48 * 3] = 0x05;
-    pmd->pcm_tune_data[48 * 3 + 1] = 0x34;
-    pmd->pcm_tune_data[48 * 3 + 2] = 0x12;
-    start_playback(pmd);
-    run_timer_b(pmd);
-    CHECK_EQ(pmd->parts[test_part_pcm].fnum, 0xff05);
-    CHECK_EQ(pmd->parts[test_part_pcm].fnum2, 0x1234);
-    CHECK(fnum != pmd->parts[test_part_pcm].fnum || fnum2 != 0x1234);
-    free_pmd(pmd);
-}
-#endif
-
-#if board2 && adpcm && !ademu
-// The YM2608 ADPCM effect path (PCMDRV.ASM:821).
-static void test_adpcm_effect(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->pcm_gs_flag = 0; // ADPCM available
-    pmd->pcm_table.adpcm_data.pcmadrs[0].start = 0x0100;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].stop = 0x0200;
-
-    ctx.write_count = 0;
-    pmd_pcm_effect(pmd, 0, 0x1234, 0, 60);
-
-    CHECK_EQ(pmd->pcmflag, 1);
-    CHECK_EQ(pmd->pcm_effec_num, 0);
-    CHECK_EQ(pmd->parts[test_part_pcm].partmask & 2, 2);
-    CHECK_EQ(pmd->_pcmstart, 0x0100);
-    CHECK_EQ(pmd->_pcmstop, 0x0200);
-    CHECK_EQ(pmd->_pcm_volume, 60);
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x0b, 60));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x09, 0x34));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x0a, 0x12));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x01, 0x02));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x00, 0x21));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x02, 0x00));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x03, 0x01));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x04, 0x00));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x05, 0x02));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x00, 0xa0));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x10, 0x80));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x10, 0x18));
-    free_pmd(pmd);
-
-    // :883 The pan argument is rotated into the top two bits of register 1.
-    pmd = new_timer_pmd();
-    pmd->pcm_gs_flag = 0;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].start = 0x0100;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].stop = 0x0200;
-    ctx.write_count = 0;
-    pmd_pcm_effect(pmd, 0, 0x1234, 1, 60); // p1 = right
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x01, 0x42));
-    free_pmd(pmd);
-
-    pmd = new_timer_pmd();
-    pmd->pcm_gs_flag = 0;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].start = 0x0100;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].stop = 0x0200;
-    ctx.write_count = 0;
-    pmd_pcm_effect(pmd, 0, 0x1234, 2, 60); // p2 = left
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x01, 0x82));
-    free_pmd(pmd);
-
-    // Without ADPCM the effect is dropped.
-    pmd = new_timer_pmd();
-    pmd->pcm_gs_flag = 1;
-    ctx.write_count = 0;
-    pmd_pcm_effect(pmd, 0, 0x1234, 0, 60);
-    CHECK_EQ(pmd->pcmflag, 0);
-    CHECK_EQ(ctx.write_count, 0);
-    free_pmd(pmd);
-}
-#endif
-
-#if board2 && !pcm
-// The PCM part's note path for the YM2608 ADPCM variants. The PCM86
-// variant takes it in test_pcm86_part.
-static void test_pcm_part(void) {
-#if ademu
-    struct pmd *pmd = new_timer_pmd();
-    pmd->ppz8 = &mock_ppz8;
-    pmd->ppz_call_seg = 1;
-    // @0 switches the ADPCM emulation on and hands channel 7's voice over.
-    static const uint8_t part[] = {0xff, 0, 0x40, 1, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-    start_playback(pmd);
-    ctx.ppz_adpcm_calls = 0;
-    run_timer_b(pmd);
-    struct pmd_qq *di = &pmd->parts[test_part_pcm];
-    CHECK_EQ(di->voicenum, 0);
-    CHECK_EQ(pmd->adpcm_emulate, 1);
-    CHECK_EQ(ctx.ppz_adpcm_calls, 1);
-    CHECK(ctx.ppz_adpcm_emulate);
-    CHECK_EQ(ctx.ppz_keyons[7], 1);
-    CHECK_EQ(ctx.ppz_keyon_voice[7], 0x8080);
-    free_pmd(pmd);
-#else
-    struct pmd *pmd = new_timer_pmd();
-    pmd->pcm_gs_flag = 0;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].start = 0x0100;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].stop = 0x0200;
-    static const uint8_t part[] = {0xff, 0, 0x40, 1, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-    ctx.write_count = 0;
-    start_playback(pmd);
-    run_timer_b(pmd);
-    struct pmd_qq *di = &pmd->parts[test_part_pcm];
-    CHECK_EQ(di->voicenum, 0);
-    CHECK_EQ(pmd->pcmstart, 0x0100);
-    CHECK_EQ(pmd->pcmstop, 0x0200);
-    CHECK_EQ(pmd->pcmrelease, 0x8000);
-    // volsetm's ADPCM volume, and the keyon register sequence.
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x0b, 128));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x01, 0x02));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x00, 0xa0));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x02, 0x00));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x03, 0x01));
-    free_pmd(pmd);
-#endif
-}
-#endif
-
-#if board2 && adpcm && !ademu
-// A 0ceh whose third value is 8000h disables the release, and the
-// original stores that value rather than leaving the previous one
-// (PCMDRV.ASM:371).
-static void test_pcmrepeat_release(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->pcm_gs_flag = 0;
-    // Two repeat commands separated by a note, so they land on different ticks.
-    static const uint8_t part[] = {
-        0xff, 0,
-        0xce, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x40, 1,
-        0xce, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80,
-        0x80,
-    };
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].start = 0x0100;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].stop = 0x0200;
-    start_playback(pmd);
-
-    run_timer_b(pmd); // @0, then the first 0ce: release = pcmstart
-    CHECK_EQ(pmd->pcmrepeat1, 0x0100);
-    CHECK_EQ(pmd->pcmrelease, 0x0100);
-
-    run_timer_b(pmd); // the second 0ce: release disabled again
-    CHECK_EQ(pmd->pcmrelease, 0x8000);
-    free_pmd(pmd);
-}
-#endif
-
-#if board2 && adpcm
-// The PCM pitch adds the detune with saturation. A negative detune
-// subtracts from the tone instead of clearing it (PCMDRV.ASM:745,
-// PCMDRVE.ASM:684). The emulation path hands PPZ8 the delta itself, because
-// PCMDRVE.ASM:703-705 loads the corrected pitch into CX and the AH=0Bh entry
-// reads DX.
-static void test_pcm_detune(void) {
-    struct pmd *pmd = new_timer_pmd();
-#if ademu
-    pmd->ppz8 = &mock_ppz8;
-    pmd->ppz_call_seg = 1;
-#else
-    pmd->pcm_gs_flag = 0;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].start = 0x0100;
-    pmd->pcm_table.adpcm_data.pcmadrs[0].stop = 0x0200;
-#endif
-    // @0, D -16, then the note.
-    static const uint8_t part[] = {0xff, 0, 0xfa, 0xf0, 0xff, 0x40, 8, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-    ctx.write_count = 0;
-    start_playback(pmd);
-    run_timer_b(pmd);
-
-    struct pmd_qq *di = &pmd->parts[test_part_pcm];
-    CHECK_EQ(di->detune, -16);
-    // o4 C is pcm_tune_data[0] / 2.
-    CHECK_EQ(di->fnum, 0x3132);
-#if ademu
-    CHECK_EQ(ctx.ppz_tones[7], 1);
-    CHECK_EQ(ctx.ppz_tone[7], 0xfff0);
-#else
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x09, 0x22));
-    CHECK(has_reg_write(pmd->fm2_port1, pmd->fm2_port2, 0x0a, 0x31));
-#endif
     free_pmd(pmd);
 }
 #endif
@@ -4127,52 +3409,6 @@ static void test_pcm_fadeout_square(void) {
 #endif
 
 #if board2 && pcm
-// The PCM86 command table replaces the extended lfo commands with
-// parameter skips (PCMDRV86.ASM:263-274). 0bbh discards its byte, where the
-// YM2608 tables run _lfo_extend and set the part's extend mode.
-static void test_pcm86_command_table(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->p86 = &mock_p86;
-    static const uint8_t part[] = {0x40, 1, 0xbb, 0x01, 0x40, 1, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-    start_playback(pmd);
-    run_timer_b(pmd); // the first note
-    run_timer_b(pmd); // 0bbh, then the note behind its parameter byte
-
-    struct pmd_qq *di = &pmd->parts[test_part_pcm];
-    CHECK_EQ(di->extendmode, 0);
-    CHECK_EQ(di->onkai, 0x40);
-    CHECK_EQ(di->fnum, 0xff00u | pmd->p86_freqtable[48 * 3]);
-    CHECK(di->address == pmd->mmlbuf + 24 + 6);
-    free_pmd(pmd);
-}
-
-// 0dah has no portamento in the PCM86 driver; its command table entry
-// is jump1 (PCMDRV86.ASM:246), so the parameter byte is the only thing it
-// consumes. Reading it as portam would swallow the note behind it.
-static void test_pcm86_portamento_skip(void) {
-    struct pmd *pmd = new_timer_pmd();
-    pmd->p86 = &mock_p86;
-    static const uint8_t part[] = {0x40, 1, 0xda, 0x55, 0x40, 1, 0x80};
-    load_empty_module(pmd);
-    load_part(pmd, 9, 24, part, sizeof(part));
-    pmd->mmlbuf[22] = 0x60;
-    pmd->mmlbuf[23] = 0;
-    start_playback(pmd);
-    run_timer_b(pmd); // the first note
-    run_timer_b(pmd); // 0dah skips one byte, then the second note
-
-    struct pmd_qq *di = &pmd->parts[test_part_pcm];
-    CHECK_EQ(di->lfoswi & 8, 0); // no portamento
-    CHECK_EQ(di->porta_num2, 0);
-    CHECK_EQ(di->porta_num3, 0);
-    CHECK_EQ(di->onkai, 0x40);
-    CHECK(di->address == pmd->mmlbuf + 24 + 6);
-    free_pmd(pmd);
-}
 
 // /S (pcm86_vol == 1) plays every note from 65h up one octave lower
 // (PCMDRV86.ASM:823-830); the note below the threshold is untouched.
@@ -4461,8 +3697,6 @@ int main(void) {
     RUN_TEST(test_no_board);
     RUN_TEST(test_null_hw);
     RUN_TEST(test_usage);
-#if board2 && pcm
-#endif
 #if ppz
     RUN_TEST(test_ppz_options);
 #endif
@@ -4476,55 +3710,27 @@ int main(void) {
 #endif
     RUN_TEST(test_playback_defer);
     RUN_TEST(test_playback_note_repeat);
-    RUN_TEST(test_playback_program_voice);
     RUN_TEST(test_playback_detune_block);
-    RUN_TEST(test_playback_loop);
     RUN_TEST(test_playback_keys);
-    RUN_TEST(test_playback_voice);
-    RUN_TEST(test_playback_fb_relative);
     RUN_TEST(test_playback_rhythm);
-#if board2
-    RUN_TEST(test_playback_rhythm_volume);
-#endif
-    RUN_TEST(test_playback_psg_envelope);
     RUN_TEST(test_playback_rewind_key);
-    RUN_TEST(test_playback_gate);
-    RUN_TEST(test_playback_porta);
-    RUN_TEST(test_playback_lfo);
     RUN_TEST(test_playback_key_mask);
     RUN_TEST(test_int60_fm_effect);
     RUN_TEST(test_int60_get_memo);
-    RUN_TEST(test_int60_callbacks);
     RUN_TEST(test_int60_reentrancy);
     RUN_TEST(test_int60_ff_music);
     RUN_TEST(test_int60_ff_music_skip);
     RUN_TEST(test_resident_cut);
 #if ppz
-    RUN_TEST(test_ppz8_start);
     RUN_TEST(test_ppz8_part);
-    RUN_TEST(test_ppz8_mml_mask);
     RUN_TEST(test_ppz8_loop_offsets);
     RUN_TEST(test_ppz8_extpart_skip);
 #endif
-#if board2 && !pcm
-    RUN_TEST(test_pcm_part);
-#endif
 #if board2 && pcm
-    RUN_TEST(test_pcm86_part);
-    RUN_TEST(test_pcm86_freq_table);
-    RUN_TEST(test_pcm86_command_table);
-    RUN_TEST(test_pcm86_portamento_skip);
     RUN_TEST(test_pcm86_s_octave);
-#endif
-#if board2 && adpcm && !ademu
-    RUN_TEST(test_adpcm_effect);
-    RUN_TEST(test_pcmrepeat_release);
 #endif
 #if board2 && adpcm && ademu
     RUN_TEST(test_pcm_loop_offsets);
-#endif
-#if board2 && adpcm
-    RUN_TEST(test_pcm_detune);
 #endif
 #if board2 && !pcm
     RUN_TEST(test_pcm_extended_envelope);
