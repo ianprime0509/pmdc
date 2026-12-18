@@ -18,6 +18,8 @@ jobs:
       - name: Set up Zig
         uses: mlugg/setup-zig@v2
       - name: Build
-        run: zig build
+        run: |
+          zig build
+          zig build -Dlang=en
       - name: Test
         run: zig build test
