@@ -1,0 +1,21 @@
+; Output: PPZ_COMMANDS.M
+; Console: PPZ_COMMANDS.OUT
+; PMDMML.MAN \u00a72-25, \u00a74-3, \u00a713-1, \u00a713-2, \u00a715-7
+
+#Title PPZ_COMMANDS
+#Option /v/c
+#PPZExtend LM
+
+; FM part so the module has a reference melody.
+A @1 v12 l4 c d e f
+
+; PPZ8 extension parts: portamento, pan, fine pan, repeat, and part mask.
+L @0 v10 l4 c d e f
+L {c g}4
+L p1 c p2 d p3 e p0 f
+L px+3 c px-2 d px0,1 e
+L @0,0,0,0 c
+L m1 c m0 d
+
+M @1 v8 l4 g a b>c
+M {c e}4

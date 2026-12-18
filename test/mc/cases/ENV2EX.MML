@@ -1,0 +1,11 @@
+; Output: ENV2EX.M
+; Console: ENV2EX.OUT
+; PMDMML.MAN §8-1-2, §8-2
+
+#Title ENV2EX
+#Option /v/c
+
+; Format 2 at the extended speed for the first note and at the
+; tempo-dependent speed for the second.
+G EX1 E31,20,10,8,4 v15 q8 l2 c ;
+G EX0 E20,15,8,10,2,5 v15 q8 l2 d ;

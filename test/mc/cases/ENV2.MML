@@ -1,0 +1,11 @@
+; Output: ENV2.M
+; Console: ENV2.OUT
+; PMDMML.MAN §8-1-2
+
+#Title ENV2
+#Option /v/c
+
+; E with five or six operands is format 2: AR, DR, SR, RR, SL[, AL]. The
+; second note supplies the optional attack level.
+G E31,20,10,8,4 v15 q8 l2 c ;
+G E20,15,8,10,2,5 v15 q8 l2 d ;

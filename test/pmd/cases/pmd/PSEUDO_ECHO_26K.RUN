@@ -1,0 +1,8 @@
+; Driver: pmd
+; Board: 26K
+; Chip: YM2203
+
+main /C
+load ../fixtures/PSEUDO_ECHO.M
+mstart
+run b 300

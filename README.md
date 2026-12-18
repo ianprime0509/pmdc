@@ -3,8 +3,13 @@
 This is a C translation of the [Professional Music Driver
 (PMD)](http://www5.airnet.ne.jp/kajapon/tool.html) version 4.8s source code,
 originally written by [Masahiro Kajihara (KAJA)](https://x.com/kajaponn).
-Currently, only MC.EXE has been translated, and it is highly likely that some
-bugs remain from the translation process.
+
+Current translation coverage includes:
+
+- MC: the MML compiler
+- MCH: the trial version of the MML compiler (for historical interest)
+- EFC: the sound effect compiler
+- PMD (and its variants for various boards): the music driver
 
 This project has several goals:
 
@@ -17,6 +22,9 @@ This project has several goals:
     completes almost instantly.
 - Serve as a cross-reference for the original source code and make it easier to
   document the original's behavior and formats.
+- Replicate the original's support for various less used platforms: while other
+  translations of the PMD driver itself exist, as far as I know, they all
+  support only one emulated board (the most advanced/complete one).
 - Have fun and improve my knowledge of C and assembly.
 
 The translation attempts to be as direct as possible, but some changes are
@@ -38,16 +46,36 @@ information, errors, etc. To compile with English messages, run
 
 ## Usage
 
+`zig build` installs MC, MCH, and EFC to `zig-out/bin`, along with a simple
+`pmd-play` utility to play a module. The `pmd-play` utility is built for each
+variant of the original PMD executable, so `pmd86-play`, `pmdppz-play`, etc. are
+also available.
+
+```
+mc SONG.MML               # MML compiler
+mch SONG.MML              # MML compiler with evaluation listings
+efc SONG.MML              # EFC effect compiler
+pmd-play SONG.M           # play a module on an FM chip
+pmd86-play SONG.M         # the PCM86 variant, and so on for pmdb2, pmdppz,
+                          # pmdppze, pmdva, and pmdva1
+```
+
 This translation is intended to behave in exactly the same way as the original
 programs, including bugs and quirks, with a few exceptions:
 
 - Program output printed to the console is encoded in UTF-8 rather than Shift
   JIS so that it will display correctly on modern systems.
-- Functionality specific to DOS can't be implemented as-is, notably, any
-  functionality requiring PMD to be "resident" in memory. In the long term, I'd
-  like to find a solution to this which is as cross-platform as possible
-  (although it's a moot point currently when the only available program is
-  MC.EXE).
+
+- Some DOS-specific behavior and functionality, such as interrupts and the TSR
+  (terminate and stay resident) behavior of PMD, can't be replicated as-is, and
+  is instead replaced with individual C functions to control the driver.
+
+  One consequence of this is that any real usage of PMD needs to be embedded in
+  another program, such as the `pmd-play` program in this project. There is no
+  standalone `pmd` executable built here. (One way to possibly implement this
+  to replicate usage similar to DOS would be to create a "PMD daemon" to behave
+  as the TSR, and use some form of IPC to mimic the interrupts; that is not done
+  here yet.)
 
 Any other difference in behavior is considered a bug in this translation.
 

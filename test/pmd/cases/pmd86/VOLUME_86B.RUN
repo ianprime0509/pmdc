@@ -1,0 +1,8 @@
+; Driver: pmd86
+; Board: 86B
+; Chip: YM2608
+
+main /C
+load ../fixtures/VOLUME.M
+mstart
+run b 600

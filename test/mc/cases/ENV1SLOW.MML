@@ -1,0 +1,13 @@
+; Output: ENV1SLOW.M
+; Console: ENV1SLOW.OUT
+; PMDMML.MAN §2-10, §8-2
+
+#Title ENV1SLOW
+#Option /v/c
+#Timer 128
+
+; A Timer B period longer than one Timer A period makes the extended
+; envelope take two or three steps per music tick; the second note switches
+; back to EX0.
+G EX1 E1,-1,1,1 v13 q8 l2 c ;
+G EX0 E1,2,2,2 v8 q8 l2 d ;
