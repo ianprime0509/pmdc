@@ -332,7 +332,7 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
 
-    static struct pmd pmd;
+    struct pmd pmd = {0};
     pmd.sys = &pmd_sys_stdio;
     pmd.pps = NULL;
     pmd.ppz8 = NULL;

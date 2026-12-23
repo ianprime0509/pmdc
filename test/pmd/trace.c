@@ -1329,8 +1329,7 @@ int main(int argc, char **argv) {
     trace.log = fopen(log_path, "wb");
     if (trace.out == NULL || trace.log == NULL) fail("cannot create output files");
 
-    static struct pmd pmd;
-    memset(&pmd, 0, sizeof(pmd));
+    struct pmd pmd = {0};
     pmd.sys = &trace_sys;
     pmd.hw = &trace_hw;
     pmd.pps = script.pps ? &trace_pps : NULL;

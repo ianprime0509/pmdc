@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
     }
     cmdline[cmdline_len] = 0;
 
-    struct mc mc;
+    struct mc mc = {0};
     mc.sys = &mc_sys_stdio;
     mc_init(&mc);
     mc_main(&mc, cmdline);
