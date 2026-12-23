@@ -9564,6 +9564,8 @@ static void put_status(struct pmd *pmd) {
     print_mes(pmd, changemes_16a[pmd->p86_freq]);
     if (pmd->p86_freq != 8) print_mes(pmd, changemes_16b);
 #endif
+
+    // :9709 Call to msdos_exit omitted in favor of a normal return.
 }
 
 // :9598
@@ -10412,6 +10414,8 @@ void pmd_resident_cut(struct pmd *pmd) {
     }
 #endif
 
-    // :9806 The original exits here.
+    // :9806
     print_mes(pmd, mes_cut);
+
+    // :9807 Call to msdos_exit omitted in favor of a normal return.
 }

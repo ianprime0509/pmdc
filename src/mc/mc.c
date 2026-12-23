@@ -326,8 +326,6 @@ static const uint32_t num_data[] = {
 
 #endif
 
-// :50
-PMDC_NORETURN static void msdos_exit(struct mc *mc);
 // :55
 PMDC_NORETURN static void error_exit(struct mc *mc, int status);
 // :60
@@ -1164,11 +1162,6 @@ void mc_init(struct mc *mc) {
 #undef lengthof
 }
 
-// :50
-PMDC_NORETURN static void msdos_exit(struct mc *mc) {
-    mc->sys->exit(0, mc->user_data);
-}
-
 // :55
 PMDC_NORETURN static void error_exit(struct mc *mc, int status) {
     mc->sys->exit(status, mc->user_data);
@@ -1559,8 +1552,7 @@ void mc_main(struct mc *mc, char *cmdline) {
     }
 #endif
 
-    // :1560
-    msdos_exit(mc);
+    // :1560 Call to msdos_exit omitted in favor of a normal return.
 }
 
 // :533
