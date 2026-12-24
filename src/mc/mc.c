@@ -657,7 +657,7 @@ static void zenlenset(struct mc *mc, char cmd);
 // :5678
 static uint8_t lngcal(struct mc *mc);
 // :5698
-static void parset(struct mc *mc, uint8_t dh, uint8_t dl);
+static void parset(struct mc *mc, uint8_t opcode, uint8_t operand);
 // :5707
 static void tempoa(struct mc *mc, char cmd);
 // :5740
@@ -1220,13 +1220,13 @@ void mc_main(struct mc *mc, char *cmdline) {
     // :181
     char *env_cmdline = search_env(mc, "MCOPT");
     if (env_cmdline) {
-        char *old_si = mc->si;
+        char *saved_input = mc->si;
         mc->si = env_cmdline;
         if (get_option(mc, false, true) != 0) {
             print_mes(mc, warning_mes);
             print_mes(mc, mcopt_err_mes);
         }
-        mc->si = old_si;
+        mc->si = saved_input;
     }
     get_option(mc, false, false);
 
@@ -1423,7 +1423,7 @@ void mc_main(struct mc *mc, char *cmdline) {
     }
 
     // :1175
-    uint8_t *bp = mc->di;
+    uint8_t *memo_offset_ptr = mc->di;
     mc->di += 2;
     *mc->di++ = mc->towns_flg != 1 ? vers : 0x46;
     *mc->di++ = -2;
@@ -1499,7 +1499,7 @@ void mc_main(struct mc *mc, char *cmdline) {
     }
 
     // :1390
-    write16(bp, mc->di - m_buf(mc));
+    write16(memo_offset_ptr, mc->di - m_buf(mc));
 
     // :1393
     // The original code here relies heavily on the fact that pointers are
@@ -1913,7 +1913,7 @@ static void rt(struct mc *mc) {
             if (*mc->si == 0x1a) break;
         } else if (c == 'R') {
             // :1087
-            uint8_t *old_di = mc->di;
+            uint8_t *saved_output = mc->di;
             mc->di = data;
             // :1089
             mc->hsflag = 1;
@@ -1922,7 +1922,7 @@ static void rt(struct mc *mc) {
             *mc->di++ = 0xff;
             // :1098
             data = mc->di;
-            mc->di = old_di;
+            mc->di = saved_output;
             mc->kpart_maxprg--;
             // :1042
             if (mc->kpart_maxprg != 0) stosw(mc, data - m_buf(mc));
@@ -2821,10 +2821,10 @@ static void hsset(struct mc *mc) {
     if (lngset(mc, &n) == 0) {
         ptr = &mc->hsbuf2[n & 0xff];
     } else {
-        char *old_si = mc->si;
+        char *saved_input = mc->si;
         struct mc_hs3 *found, *prefix_found;
         int search_status = search_hs3(mc, &found, &prefix_found);
-        mc->si = old_si;
+        mc->si = saved_input;
         if (search_status != 0) {
             // :2919
             for (int i = 0; i < 256; i++) {
@@ -2848,7 +2848,7 @@ static void hsset(struct mc *mc) {
     }
 
     // :2946
-    char *old_si = mc->si;
+    char *saved_input = mc->si;
     for (;;) {
         char c = *mc->si++;
         if (c == '\r') break;
@@ -2857,7 +2857,7 @@ static void hsset(struct mc *mc) {
             break;
         }
     }
-    mc->si = old_si;
+    mc->si = saved_input;
 }
 
 // :2986
@@ -4849,9 +4849,9 @@ static uint8_t lngcal(struct mc *mc) {
 }
 
 // :5698
-static void parset(struct mc *mc, uint8_t dh, uint8_t dl) {
-    *mc->di++ = dh;
-    *mc->di++ = dl;
+static void parset(struct mc *mc, uint8_t opcode, uint8_t operand) {
+    *mc->di++ = opcode;
+    *mc->di++ = operand;
     olc0(mc);
 }
 
@@ -5379,11 +5379,11 @@ static void sular(struct mc *mc) {
     }
     // :6261
     *mc->di++ = 0xc1;
-    char *old_si = mc->si;
+    char *saved_input = mc->si;
     uint16_t len;
     int lngset_status = lngset2(mc, &len);
     if (len >= 256) error(mc, '&', 8);
-    mc->si = old_si;
+    mc->si = saved_input;
     if (lngset_status != 0) {
         olc0(mc);
         return;
@@ -6028,13 +6028,13 @@ static void psgenvset(struct mc *mc, char cmd) {
     mc->si++;
     mc->di[-1] = (mc->di[-1] & 0x0f) | (getnum(mc) << 4);
     // :7085
-    uint8_t al = 0;
+    uint8_t optional_value = 0;
     if (*mc->si == ',') {
         // :7088
         mc->si++;
-        al = getnum(mc);
+        optional_value = getnum(mc);
     }
-    *mc->di++ = al;
+    *mc->di++ = optional_value;
     olc0(mc);
 }
 
@@ -6323,7 +6323,7 @@ static void hscom(struct mc *mc, char cmd) {
     // :7496
     if (!hsptr) error(mc, '!', 27);
     // :7505
-    char *old_si = mc->si;
+    char *saved_input = mc->si;
     // :7507
     mc->hsflag++;
     mc->si = hsptr;
@@ -6331,7 +6331,7 @@ static void hscom(struct mc *mc, char cmd) {
     olc03(mc);
     mc->hsflag--;
     // :7512
-    mc->si = old_si;
+    mc->si = saved_input;
 }
 
 // :7523
@@ -6339,7 +6339,7 @@ static int search_hs3(struct mc *mc, struct mc_hs3 **found, struct mc_hs3 **pref
     *prefix_found = NULL;
     int miss_len = 0;
     for (int i = 0; i < 256; i++) {
-        char *old_si = mc->si;
+        char *saved_input = mc->si;
         struct mc_hs3 *candidate = *found = &mc->hsbuf3[i];
         // :7534
         if (!candidate->ptr) continue;
@@ -6369,7 +6369,7 @@ static int search_hs3(struct mc *mc, struct mc_hs3 **found, struct mc_hs3 **pref
         return 0;
     hscom3_next:
         // :7566
-        mc->si = old_si;
+        mc->si = saved_input;
     }
     // :7571
     mc->si += miss_len;
@@ -6586,11 +6586,11 @@ static void lc(struct mc *mc, uint8_t lc_flag) {
     mc->print_flag = lc_flag;
     // LC.INC:37
     *part_chr(mc) = 'A';
-    uint8_t *bp = m_buf(mc);
+    uint8_t *part_offsets = m_buf(mc);
 
     // LC.INC:43
-    for (; *part_chr(mc) < 'K'; *part_chr(mc) += 1, bp += 2) {
-        mc->sib = m_buf(mc) + read16(bp);
+    for (; *part_chr(mc) < 'K'; *part_chr(mc) += 1, part_offsets += 2) {
+        mc->sib = m_buf(mc) + read16(part_offsets);
         part_loop2(mc);
     }
 
@@ -6616,8 +6616,8 @@ static void lc(struct mc *mc, uint8_t lc_flag) {
     mc->loop_length = -1;
     mc->loop_flag = 0;
     // LC.INC:163
-    mc->sib = m_buf(mc) + read16(bp);
-    uint8_t *r_table = m_buf(mc) + read16(bp + 2);
+    mc->sib = m_buf(mc) + read16(part_offsets);
+    uint8_t *r_table = m_buf(mc) + read16(part_offsets + 2);
     // LC.INC:173
     kcom_loop(mc, r_table);
 }
