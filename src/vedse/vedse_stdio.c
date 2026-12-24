@@ -7,7 +7,6 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 static void vedse_stdio_putc(char c, void *user_data) {
     (void)user_data;
@@ -19,28 +18,13 @@ static void vedse_stdio_print(const char *mes, void *user_data) {
     fprintf(stdout, "%s", mes);
 }
 
-// DOS INT 21,A without a keyboard backend: a line from standard input, which a
-// cooked terminal echoes itself. buffer[0] is the maximum length, buffer[1]
-// receives the count, and the characters are stored at buffer[2], terminated by
-// a carriage return.
-static void line_input_stdio(char *buffer) {
-    uint8_t max = (uint8_t)buffer[0];
-    size_t n = 0;
-    // DOS counts the terminating carriage return against the maximum, so at
-    // most max-1 characters are read.
-    if (max > 2 && fgets(buffer + 2, max, stdin) != NULL) {
-        n = strlen(buffer + 2);
-        if (n != 0 && buffer[2 + n - 1] == '\n') n--;
-    }
-    buffer[1] = (char)n;
-    buffer[2 + n] = '\r';
-}
-
 // DOS INT 21,A driven by the keyboard backend. The terminal runs in raw mode
 // and reports every key as an escape code, echoing nothing, so the keystrokes
 // come from the terminal's decoded queue and are echoed here (see
 // vedse_terminal.h). A functional key carries no character and is skipped.
-static void line_input_terminal(char *buffer, struct vedse_terminal *terminal) {
+static void vedse_stdio_line_input(char *buffer, void *user_data) {
+    struct vedse_backend *backend = user_data;
+    struct vedse_terminal *terminal = backend->terminal;
     uint8_t max = (uint8_t)buffer[0];
     uint8_t n = 0;
     // DOS counts the terminating carriage return against the maximum.
@@ -57,15 +41,6 @@ static void line_input_terminal(char *buffer, struct vedse_terminal *terminal) {
     buffer[2 + n] = '\r';
     fputs("\r\n", stdout);
     fflush(stdout);
-}
-
-static void vedse_stdio_line_input(char *buffer, void *user_data) {
-    struct vedse_backend *backend = user_data;
-    if (backend != NULL && backend->terminal != NULL) {
-        line_input_terminal(buffer, backend->terminal);
-    } else {
-        line_input_stdio(buffer);
-    }
 }
 
 static void *vedse_stdio_create(const char *filename, void *user_data) {
@@ -94,8 +69,11 @@ static int vedse_stdio_write(void *file, void *data, uint16_t n, void *user_data
     return fwrite(data, 1, n, file) < n;
 }
 
+// DOS INT 21,4C. Restores the terminal settings before leaving, so the shell
+// is usable again after an exit through the sys vtable.
 PMDC_NORETURN static void vedse_stdio_exit(int status, void *user_data) {
-    (void)user_data;
+    struct vedse_backend *backend = user_data;
+    vedse_terminal_destroy(backend->terminal);
     exit(status);
 }
 

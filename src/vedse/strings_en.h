@@ -1,5 +1,9 @@
 // English translations of the VEDSE messages.
 // Line numbers refer to the original VEDSE source code, not the translated version.
+//
+// Unlike the MC and PMD translations, the messages printed to standard output
+// keep the original's CRLF line endings: the editor runs the terminal in raw
+// mode, where a lone LF does not return the carriage.
 
 // :1489
 #define escp "\033"
@@ -19,24 +23,24 @@ static const char mes_fin[] = escp "[01;74H       ";
 
 // :1497
 static const char title_mes[] =
-    "Voice Editor for PMD .FF file with SSG-EG ver.1.9a\n"
-    "      Programmed by M.Kajihara 2020.03.07\n"
-    "\n";
+    "Voice Editor for PMD .FF file with SSG-EG ver.1.9a\r\n"
+    "      Programmed by M.Kajihara 2020.03.07\r\n"
+    "\r\n";
 
 // :1501
-static const char usage_mes[] = "Usage: vedse filename[.FF]\n";
+static const char usage_mes[] = "Usage: vedse filename[.FF]\r\n";
 
 // :1503
-static const char disk_errmes[] = "Failed to access the file.\n";
+static const char disk_errmes[] = "Failed to access the file.\r\n";
 
 // :1505
-static const char complete_mes[] = escp "*Saved and exited.\n";
+static const char complete_mes[] = escp "*Saved and exited.\r\n";
 // :1506
-static const char exit_mes[] = escp "*Exited without saving.\n";
+static const char exit_mes[] = escp "*Exited without saving.\r\n";
 
 // :1508
 static const char screen[] =
-    escp "*[[[ PMD Voice Editor ver.1.9a ]]] / Programmed by M.Kajihara 2020.03.07\n"
+    escp "*[[[ PMD Voice Editor ver.1.9a ]]] / Programmed by M.Kajihara 2020.03.07\r\n"
     escp "[03;00H=================== Edit Area ==================="
     escp "[25;00H================================================="
     escp "[14;00H=================== Push Area ==================="
@@ -44,13 +48,13 @@ static const char screen[] =
 
 // :1515
 static const char base[] =
-    "      NUM ALG FBL\n"
-    "      000 000 000\n"
-    "       AR  DR  SR  RR  SL  TL  KS  ML  DT AMS SEG\n"
-    "slot1 000 000 000 000 000 000 000 000 000 000 000\n"
-    "slot2 000 000 000 000 000 000 000 000 000 000 000\n"
-    "slot3 000 000 000 000 000 000 000 000 000 000 000\n"
-    "slot4 000 000 000 000 000 000 000 000 000 000 000\n";
+    "      NUM ALG FBL\r\n"
+    "      000 000 000\r\n"
+    "       AR  DR  SR  RR  SL  TL  KS  ML  DT AMS SEG\r\n"
+    "slot1 000 000 000 000 000 000 000 000 000 000 000\r\n"
+    "slot2 000 000 000 000 000 000 000 000 000 000 000\r\n"
+    "slot3 000 000 000 000 000 000 000 000 000 000 000\r\n"
+    "slot4 000 000 000 000 000 000 000 000 000 000 000\r\n";
 
 // :1524
 // The original pads each line to 29 display columns to fill the fixed help

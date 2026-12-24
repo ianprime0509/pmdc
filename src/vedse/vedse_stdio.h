@@ -9,8 +9,9 @@
 // keyboard input, and the hw wrappers, can each reach the state they use.
 //
 // The terminal and the FM chip are modeled in vedse_terminal and vedse_ymfm;
-// this struct only ties them together, and either pointer may be NULL when the
-// host does not provide that half.
+// this struct only ties them together. The stdio backend always runs on a
+// terminal, since the editor reads every keystroke itself and must restore the
+// terminal on exit, so both pointers are always present.
 struct vedse_terminal;
 struct vedse_ymfm;
 
