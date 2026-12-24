@@ -51,11 +51,10 @@ struct vedse_sys {
     PMDC_NORETURN void (*exit)(int status, void *user_data);
 };
 
-// A keystroke as returned by the keyboard BIOS. The comments give the original
-// register each field corresponds to.
+// A keystroke as returned by the keyboard BIOS.
 struct vedse_key {
-    uint8_t chr;  // AL
-    uint8_t scan; // AH
+    uint8_t chr;  // register AL
+    uint8_t scan; // register AH
 };
 
 // The vtable for hardware interaction functions.
@@ -94,11 +93,100 @@ struct vedse_hw {
     uint8_t (*key_bitmap)(uint8_t index, void *user_data);
 };
 
+// :1447
+// A keyboard-playback entry in sound_buffer. tone is the value written to the
+// FM fnum registers, and key and bit are the keyboard group and bit the key is
+// read through (INT 18h, AH=04h).
+struct vedse_sound {
+    // The tone value.
+    uint16_t tone;
+    // The keyboard group.
+    uint8_t key;
+    // The bit mask within the group.
+    uint8_t bit;
+};
+
+// :1596
+// An edit parameter entry in table. offset is the byte offset within a voice
+// slot (or -1 for the voice number), max is the maximum value, rot is the bit
+// rotation (or -1 for the special SSG-EG case), opnadr is the base FM register
+// address, and locate is the escape sequence positioning the cursor for it.
+struct vedse_param {
+    int8_t offset;
+    uint8_t max;
+    int8_t rot;
+    uint8_t opnadr;
+    char locate[9];
+};
+
 // struct vedse contains the global state of the VEDSE process. The original
 // assembly implementation simply used global variables, but this translation
 // moves all global state into this struct to improve its flexibility of use.
-// The data segment fields (:1382-1664) have not been translated yet.
+//
+// The fields follow the original data segment order (:1382-1664). As in the MC
+// and PMD translations, the read-only tables (key_table, sound_c_table,
+// sound_buffer, and table) stay in the struct alongside the rest of the data
+// segment, even though the editor never writes them.
 struct vedse {
+    // :1382
+    uint8_t voice_number;
+    // The currently selected edit parameter, a pointer into table.
+    struct vedse_param *cursor;
+
+    // :1385
+    uint16_t fm_port1;
+    uint16_t fm_port2;
+    uint8_t board;
+    uint8_t octarb;
+
+    // :1390
+    uint8_t mml_mes;
+    uint8_t mml_vnum;
+    // A pointer into table to the parameter currently being written to MML.
+    struct vedse_param *mml_param;
+
+    // :1394
+    uint8_t notice_flag;
+
+    // :1396
+    // The scan codes of the editor command keys, in key_jumptable order.
+    uint8_t key_table[21];
+    // :1420 key_jumptable
+    // Omitted: its entries are code addresses, so, like pmd's int60_jumptable,
+    // it is translated as a switch over the key index with the key handlers,
+    // not as data.
+
+    // :1443
+    // The scan codes that trigger keyboard playback, in sound_buffer order.
+    uint8_t sound_c_table[20];
+    // :1447
+    struct vedse_sound sound_buffer[20];
+
+    // :1577
+    // The note name shown at the key push position. Printed after keypush_mes.
+    char keypush_dat[3];
+    // :1582
+    // The voice name. Printed after vname_mes.
+    char vname[8];
+
+    // :1594
+    // The edit parameter table. The labels within it are at indices 0 (table),
+    // 1 (able_lf), 2 (t_fbl), 11 (able_up), 44 (able_dw), and 54 (able_rg).
+    struct vedse_param table[11 * 5];
+
+    // :1657
+    // Saved edit parameter values (push, pop, and exchange).
+    uint8_t push_buffer[25];
+
+    // :1659
+    // Buffered line input (INT 21h, AH=0Ah) scratch buffer.
+    char buffer[128];
+    char ff_filename[128];
+    char mml_filename[128];
+    char mml_buffer[512];
+    uint8_t ff_buffer[32 * 256];
+    uint8_t ff_buffer2[32 * 256];
+
     const struct vedse_sys *sys;
     const struct vedse_hw *hw;
     void *user_data;
