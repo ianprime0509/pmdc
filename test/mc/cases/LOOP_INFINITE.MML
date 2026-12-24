@@ -1,5 +1,4 @@
 ; Output: LOOP_INFINITE.M
-; Console: LOOP_INFINITE.OUT
 ; PMDMML.MAN §2-13, §10-1
 
 #Title LOOP_INFINITE

@@ -1,5 +1,4 @@
 ; Output: LFO_SPEED.M
-; Console: LFO_SPEED.OUT
 ; PMDMML.MAN §9-5, §11-1
 #Title LFO_SPEED
 #Option /v/c

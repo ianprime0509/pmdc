@@ -1,5 +1,4 @@
 ; Output: VOLUME_DOWN.M
-; Console: VOLUME_DOWN.OUT
 ; PMDMML.MAN §2-22, §2-23, §15-4, §15-10
 
 #Title VOLUME_DOWN

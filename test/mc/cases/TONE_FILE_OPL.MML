@@ -1,5 +1,4 @@
 ; Output: TONE_FILE_OPL.M
-; Console: TONE_FILE_OPL.OUT
 ; Extra input: ext/EXT.FFL
 ; Options: /L TONE_FILE_OPL.MML EXT
 ; PMDMML.MAN §2-4, §2-5

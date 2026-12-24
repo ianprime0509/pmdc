@@ -1,5 +1,4 @@
 ; Output: LFO_PCM86.M
-; Console: LFO_PCM86.OUT
 ; PMDMML.MAN §9-1, §9-3, §9-5
 #Title LFO_PCM86
 #Option /v/c

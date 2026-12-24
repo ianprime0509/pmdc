@@ -334,7 +334,6 @@ class Headers:
     """The harness headers that precede a test case's MML."""
 
     outputs: list[str] = field(default_factory=list)
-    console: str | None = None
     extra_inputs: list[str] = field(default_factory=list)
     options: str | None = None
     command: str = "mc"
@@ -353,8 +352,6 @@ def parse_headers(mml: bytes) -> Headers:
         text = line.decode("cp932", errors="surrogateescape")
         if text.startswith("; Output: "):
             headers.outputs = split_list(text[len("; Output: ") :])
-        elif text.startswith("; Console: "):
-            headers.console = text[len("; Console: ") :]
         elif text.startswith("; Extra input: "):
             headers.extra_inputs = split_list(
                 text[len("; Extra input: ") :]
@@ -374,8 +371,7 @@ def repro(mcdir: Path, casesdir: Path, inputfile: Path) -> None:
     exe = mcdir / f"{headers.command.upper()}.EXE"
     if not exe.is_file():
         raise SystemExit(f"{exe.name} not found in {mcdir}")
-    stem = inputfile.stem
-    console_name = headers.console or f"{stem}.OUT"
+    console_name = f"{inputfile.stem}.OUT"
     command_line = headers.options or inputfile.name
 
     with tempfile.TemporaryDirectory() as tmp:

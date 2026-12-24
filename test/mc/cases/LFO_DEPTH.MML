@@ -1,5 +1,4 @@
 ; Output: LFO_DEPTH.M
-; Console: LFO_DEPTH.OUT
 ; PMDMML.MAN §9-6, §9-7
 #Title LFO_DEPTH
 #Option /v/c

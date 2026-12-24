@@ -163,8 +163,7 @@ const Runner = struct {
         if (headers.exit_status == 0 and headers.outputs.len == 0 and command != .mch) {
             return results.fail(display_path, "missing output file comment", .{});
         }
-        const console_path = headers.console orelse
-            return results.fail(display_path, "missing console output file comment", .{});
+        const console_path = try std.fmt.allocPrint(arena, "{s}.OUT", .{std.fs.path.stem(mml_path)});
 
         const console_data = try test_dir.readFileAlloc(io, console_path, gpa, data_limit);
         defer gpa.free(console_data);
@@ -230,8 +229,6 @@ const Runner = struct {
 const Headers = struct {
     /// Files the compiler is expected to produce, in `; Output:` order.
     outputs: []const []const u8 = &.{},
-    /// The file the console output is compared against.
-    console: ?[]const u8 = null,
     /// Files copied from the test directory into the run directory. They keep
     /// only their file name, so a test can keep a seed file whose name would
     /// otherwise collide with one of its goldens.
@@ -287,7 +284,6 @@ fn checkCase(
 
 fn parseHeaders(arena: Allocator, mml: []const u8) !Headers {
     const output_prefix = "; Output: ";
-    const console_prefix = "; Console: ";
     const extra_input_prefix = "; Extra input: ";
     const options_prefix = "; Options: ";
     const command_prefix = "; Command: ";
@@ -299,8 +295,6 @@ fn parseHeaders(arena: Allocator, mml: []const u8) !Headers {
         if (!std.mem.startsWith(u8, line, ";")) break;
         if (std.mem.startsWith(u8, line, output_prefix)) {
             headers.outputs = try splitList(arena, line[output_prefix.len..]);
-        } else if (std.mem.startsWith(u8, line, console_prefix)) {
-            headers.console = line[console_prefix.len..];
         } else if (std.mem.startsWith(u8, line, extra_input_prefix)) {
             headers.extra_inputs = try splitList(arena, line[extra_input_prefix.len..]);
         } else if (std.mem.startsWith(u8, line, options_prefix)) {

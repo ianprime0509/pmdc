@@ -1,5 +1,4 @@
 ; Output: LFO_ADPCM.M
-; Console: LFO_ADPCM.OUT
 ; PMDMML.MAN §9-1, §9-2, §9-3, §9-5, §9-6, §9-7
 #Title LFO_ADPCM
 #Option /v/c

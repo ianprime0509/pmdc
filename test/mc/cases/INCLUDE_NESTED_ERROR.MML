@@ -1,4 +1,3 @@
-; Console: INCLUDE_NESTED_ERROR.OUT
 ; Exit status: 1
 ; Extra input: ext/INCLUDE_SUB.MML, ext/INCLUDE_LEAF.MML
 ; PMDMML.MAN §2-21

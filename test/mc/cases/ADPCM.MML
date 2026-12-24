@@ -1,5 +1,4 @@
 ; Output: ADPCM.M
-; Console: ADPCM.OUT
 ; PMDMML.MAN §13-2, §5-2, §4-4
 
 #Title ADPCM

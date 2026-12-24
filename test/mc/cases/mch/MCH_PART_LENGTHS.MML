@@ -1,4 +1,3 @@
-; Console: MCH_PART_LENGTHS.OUT
 ; Command: mch
 ; Options: /C MCH_PART_LENGTHS.MML
 ; PMDMML.MAN §4-1, §4-2, §4-8, §4-11, §10-1

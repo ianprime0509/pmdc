@@ -1,5 +1,4 @@
 ; Output: INCLUDE_OK.M
-; Console: INCLUDE_OK.OUT
 ; Extra input: ext/INCLUDE_SUB.MML, ext/INCLUDE_LEAF.MML
 ; PMDMML.MAN §2-21
 

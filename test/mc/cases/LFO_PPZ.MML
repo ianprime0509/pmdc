@@ -1,5 +1,4 @@
 ; Output: LFO_PPZ.M
-; Console: LFO_PPZ.OUT
 ; PMDMML.MAN §9-1, §9-2, §9-3, §9-5, §9-6, §9-7
 #Title LFO_PPZ
 #Option /v/c

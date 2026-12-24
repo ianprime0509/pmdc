@@ -5,7 +5,6 @@ cases. Each test case is a source file to be compiled (`.MML`, or `.EML` for
 EFC), and the file must begin with comment lines:
 
 - `; Output: TEST.M, TEST.FF` - defines the output files to compare against
-- `; Console: TEST.OUT` - defines the console output to compare against
 - `; Extra input: ext/TEST.FF` - additional input files for the compiler
 - `; Options: /VW TEST.MML TEST` - command line passed to the compiler,
   defaulting to just the MML file name
@@ -16,6 +15,9 @@ EFC), and the file must begin with comment lines:
 
 Cases also carry a `; PMDMML.MAN §...` comment naming the manual section(s)
 they cover; like the other comment headers, it is ignored by the harness.
+
+The console output is compared against a golden named after the case's stem
+(`TEST.OUT` for `TEST.MML` or `TEST.EML`), in the same directory as the case.
 
 Every file named by `; Output:` must be produced in the run directory and must
 match the file of the same name in the cases directory. A case that expects a

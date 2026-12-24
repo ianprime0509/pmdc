@@ -1,5 +1,4 @@
 ; Output: EFC_NOTE.EFC
-; Console: EFC_NOTE.OUT
 ; Command: efc
 ; Options: /V EFC_NOTE.EML
 ; PMDMML.MAN §1-1-1, §4-1

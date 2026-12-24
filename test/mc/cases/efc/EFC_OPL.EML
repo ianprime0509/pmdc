@@ -1,5 +1,4 @@
 ; Output: EFC_OPL.EFC
-; Console: EFC_OPL.OUT
 ; Command: efc
 ; Options: /L EFC_OPL.EML EXT
 ; Extra input: ../ext/EXT.FFL

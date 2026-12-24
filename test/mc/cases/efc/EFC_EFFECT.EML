@@ -1,5 +1,4 @@
 ; Output: EFC_EFFECT.EFC
-; Console: EFC_EFFECT.OUT
 ; Command: efc
 ; Options: /V EFC_EFFECT.EML
 ; PMDMML.MAN §15-5, §15-6

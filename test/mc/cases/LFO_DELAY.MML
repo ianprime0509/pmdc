@@ -1,5 +1,4 @@
 ; Output: LFO_DELAY.M
-; Console: LFO_DELAY.OUT
 ; PMDMML.MAN §9-1
 #Title LFO_DELAY
 #Option /v/c

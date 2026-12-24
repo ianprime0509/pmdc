@@ -1,5 +1,4 @@
 ; Output: LFO_TIMER.M
-; Console: LFO_TIMER.OUT
 ; PMDMML.MAN §2-10, §2-17, §9-5
 #Title LFO_TIMER
 #Option /v/c

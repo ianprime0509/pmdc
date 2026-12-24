@@ -1,5 +1,4 @@
 ; Output: TONE_FILE_OVERRIDE.M
-; Console: TONE_FILE_OVERRIDE.OUT
 ; Extra input: ext/EXT.FF
 ; Options: /V TONE_FILE_OVERRIDE.MML EXT
 ; PMDMML.MAN §2-4
