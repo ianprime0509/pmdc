@@ -19,14 +19,19 @@ from typing import BinaryIO
 
 from unicorn import (
     UC_ARCH_X86,
+    UC_HOOK_INSN,
     UC_HOOK_INTR,
     UC_MODE_16,
     Uc,
     UcError,
 )
 from unicorn.x86_const import (
+    UC_X86_INS_IN,
+    UC_X86_INS_OUT,
     UC_X86_REG_AX,
     UC_X86_REG_BX,
+    UC_X86_REG_CH,
+    UC_X86_REG_CL,
     UC_X86_REG_CS,
     UC_X86_REG_CX,
     UC_X86_REG_DL,
@@ -51,9 +56,30 @@ CF = 1 << 0
 PMD_SEG = 0x8000
 PMD_HANDLER_OFFSET = 0x0100
 PMD_MUSNAME_OFFSET = 0x0200
+PMD_PCMWORK_OFFSET = 0x0300
+PMD_OPENWORK_OFFSET = 0x0800
+PMD_WORKTBL_OFFSET = 0x0900
+PMD_PART_OFFSET = 0x0A00
 MUSDAT_SEG = 0x9000
 TONDAT_SEG = 0xA000
 TONDAT_SIZE = 32 * 256
+
+# The fake external drivers. Their entry points only need the residency
+# signature at +2 (PCMLOAD.INC:188-201, :869-905); the INT hooks do the work.
+DRIVER_SEG = 0xF000
+PPSDRV_ENTRY = 0x0100
+PPZ8_ENTRY = 0x0200
+P86DRV_ENTRY = 0x0300
+PPS_DATA_SEG = 0xB000
+PPS_DATA_SIZE = 0x8000
+
+BOARD_IDS = {
+    "pmd": 0,
+    "pmdb2": 1,
+    "pmd86": 2,
+    "pmdppz": 4,
+    "pmdppze": 5,
+}
 
 
 class EmulationError(Exception):
@@ -70,20 +96,38 @@ class DosMachine:
         console: BinaryIO,
         pmd_resident: bool = False,
         pmd_log: io.StringIO | None = None,
+        drivers: frozenset[str] = frozenset(),
+        board: str = "pmdb2",
     ):
         self.cwd = cwd
         self.console = console
         self.pmd_resident = pmd_resident
         self.pmd_log = pmd_log
+        self.drivers = drivers
+        self.board = board
         self.handles: dict[int, tuple[BinaryIO, bool, bool]] = {}
         self.next_handle = 5
         self.exit_code: int | None = None
+        self.port46 = 0x18C
+        self.port47 = 0x18E
+        self.mmask_port = 0x02
+        self.mmask_value = 0
+        self.port_addr = 0
+        self.adpcm_regs = bytearray(0x20)
+        self.adpcm_mem = bytearray(0x10000)
+        self.adpcm_addr = 0
+        self.adpcm_dummy = 0
+        self.adpcm_external = False
+        self.adpcm_record = False
         self.mu = Uc(UC_ARCH_X86, UC_MODE_16)
         self.mu.mem_map(0, MEM_SIZE)
         self.mu.hook_add(UC_HOOK_INTR, self._on_interrupt)
+        self.mu.hook_add(UC_HOOK_INSN, self._on_out, None, 1, 0, UC_X86_INS_OUT)
+        self.mu.hook_add(UC_HOOK_INSN, self._on_in, None, 1, 0, UC_X86_INS_IN)
         self._load_exe(exe)
         if pmd_resident:
             self._install_pmd_resident()
+        self._install_drivers()
 
     def _install_pmd_resident(self) -> None:
         handler = PMD_SEG * 16 + PMD_HANDLER_OFFSET
@@ -93,6 +137,42 @@ class DosMachine:
         )
         pattern = bytes(range(256)) * (TONDAT_SIZE // 256)
         self.mu.mem_write(TONDAT_SEG * 16, pattern)
+        # The ADPCM work area starts with pcmends = 26h and no voices.
+        self.mu.mem_write(
+            PMD_SEG * 16 + PMD_PCMWORK_OFFSET, struct.pack("<H", 0x26)
+        )
+        # open_work fields PCMLOAD.INC reads.
+        base = PMD_SEG * 16 + PMD_OPENWORK_OFFSET
+        self.mu.mem_write(base + 10, struct.pack("<H", self.port46))
+        self.mu.mem_write(base + 12, struct.pack("<H", self.port47))
+        self.mu.mem_write(base + 30, bytes([1]))  # key_check
+        self.mu.mem_write(base + 52, bytes([0]))  # pcmflag
+        self.mu.mem_write(base + 57, bytes([0]))  # pcm_effec_num
+        self.mu.mem_write(base + 88, bytes([0]))  # pcm_gs_flag
+        self.mu.mem_write(base + 100, struct.pack("<H", 1))  # wait_clock
+        self.mu.mem_write(base + 105, bytes([0]))  # pcm_access
+        self.mu.mem_write(base + 108, bytes([0]))  # adpcm_wait
+        # part_data_table[-1] is open_work; entry 12 (offset 18h) is the part
+        # whose partmask key_check_reset clears.
+        table = PMD_SEG * 16 + PMD_WORKTBL_OFFSET
+        self.mu.mem_write(table - 2, struct.pack("<H", PMD_OPENWORK_OFFSET))
+        for index in range(16):
+            self.mu.mem_write(
+                table + index * 2, struct.pack("<H", PMD_PART_OFFSET)
+            )
+        self.mu.mem_write(PMD_SEG * 16 + PMD_PART_OFFSET + 0x3B, bytes([0]))
+
+    def _install_drivers(self) -> None:
+        base = DRIVER_SEG * 16
+        if "pps" in self.drivers:
+            self.mu.mem_write(base + PPSDRV_ENTRY + 2, b"PMP")
+            self.mu.mem_write(0x64 * 4, struct.pack("<HH", PPSDRV_ENTRY, DRIVER_SEG))
+        if "ppz8" in self.drivers:
+            self.mu.mem_write(base + PPZ8_ENTRY + 2, b"PPZ8")
+            self.mu.mem_write(0x7F * 4, struct.pack("<HH", PPZ8_ENTRY, DRIVER_SEG))
+        if "p86" in self.drivers:
+            self.mu.mem_write(base + P86DRV_ENTRY + 2, b"P86")
+            self.mu.mem_write(0x65 * 4, struct.pack("<HH", P86DRV_ENTRY, DRIVER_SEG))
 
     def _load_exe(self, exe: bytes) -> None:
         fields = struct.unpack_from("<14H", exe, 0)
@@ -172,6 +252,12 @@ class DosMachine:
             self._int21()
         elif intno == 0x60:
             self._int60()
+        elif intno == 0x64 and "pps" in self.drivers:
+            self._call_pps()
+        elif intno == 0x7F and "ppz8" in self.drivers:
+            self._call_ppz8()
+        elif intno == 0x65 and "p86" in self.drivers:
+            self._call_p86()
         else:
             raise EmulationError(f"unexpected interrupt {intno:#04x}")
         return True
@@ -192,6 +278,19 @@ class DosMachine:
             self.pmd_log.write("tondat\n")
             self.mu.reg_write(UC_X86_REG_DS, TONDAT_SEG)
             self.mu.reg_write(UC_X86_REG_DX, 0)
+        elif ah == 0x09:
+            board = BOARD_IDS[self.board]
+            self.pmd_log.write(f"drvchk {board}\n")
+            ax = self.mu.reg_read(UC_X86_REG_AX)
+            self.mu.reg_write(UC_X86_REG_AX, (ax & 0xFF00) | board)
+        elif ah == 0x0E:
+            self.pmd_log.write("pcm\n")
+            self.mu.reg_write(UC_X86_REG_DS, PMD_SEG)
+            self.mu.reg_write(UC_X86_REG_DX, PMD_PCMWORK_OFFSET)
+        elif ah == 0x10:
+            self.pmd_log.write("workadr\n")
+            self.mu.reg_write(UC_X86_REG_DS, PMD_SEG)
+            self.mu.reg_write(UC_X86_REG_DX, PMD_WORKTBL_OFFSET)
         elif ah == 0x1C:
             dx = self.mu.reg_read(UC_X86_REG_DX) & 0xFFFF
             self.pmd_log.write(f"ff {dx}\n")
@@ -201,6 +300,134 @@ class DosMachine:
             self.mu.reg_write(UC_X86_REG_DX, PMD_MUSNAME_OFFSET)
         else:
             raise EmulationError(f"unimplemented INT 60h call AH={ah:#04x}")
+
+    # -- Fake external drivers -------------------------------------------
+
+    def _file_exists(self, name: str) -> bool:
+        path = self._resolve(name, create=False)
+        return path is not None and path.is_file()
+
+    def _read_pcm_file_status(self, name: str) -> int:
+        path = self._resolve(name, create=False)
+        if path is None or not path.is_file():
+            return 2
+        try:
+            data = path.read_bytes()
+        except OSError:
+            return 5
+        if len(data) > 0x10000:
+            return 3
+        if data.startswith(b"PCM86 DATA\n\x00") or data.startswith(
+            b"ADPCM DATA for  PMD ver.4.4-  "
+        ):
+            return 0
+        return 4
+
+    def _call_pps(self) -> None:
+        ah = (self.mu.reg_read(UC_X86_REG_AX) >> 8) & 0xFF
+        if ah != 0x04:
+            raise EmulationError(f"unimplemented PPSDRV call AH={ah:#04x}")
+        self.pmd_log.write(f"pps mem {PPS_DATA_SIZE}\n")
+        self.mu.reg_write(UC_X86_REG_DS, PPS_DATA_SEG)
+        self.mu.reg_write(UC_X86_REG_DX, 0)
+        self.mu.reg_write(UC_X86_REG_CX, PPS_DATA_SIZE)
+        self.mu.reg_write(UC_X86_REG_AX, 0)
+        self._set_cf(False)
+
+    def _call_ppz8(self) -> None:
+        ah = (self.mu.reg_read(UC_X86_REG_AX) >> 8) & 0xFF
+        if ah != 0x03:
+            raise EmulationError(f"unimplemented PPZ8 call AH={ah:#04x}")
+        fmt = self.mu.reg_read(UC_X86_REG_CH) & 0xFF
+        bank = self.mu.reg_read(UC_X86_REG_CL) & 0xFF
+        name = self._filename()
+        if self._file_exists(name):
+            result = 0
+            self.mu.reg_write(UC_X86_REG_AX, 0)
+            self._set_cf(False)
+            log_result = 0
+        else:
+            # Driver error code 0 is file not found.
+            result = 0
+            self.mu.reg_write(UC_X86_REG_AX, result)
+            self._set_cf(True)
+            log_result = 1
+        self.pmd_log.write(
+            f"ppz8 load {fmt} {bank} {name} {log_result}\n"
+        )
+
+    def _call_p86(self) -> None:
+        ah = (self.mu.reg_read(UC_X86_REG_AX) >> 8) & 0xFF
+        if ah == 0xFE:
+            self.pmd_log.write("p86 busy 0\n")
+            ax = self.mu.reg_read(UC_X86_REG_AX)
+            self.mu.reg_write(UC_X86_REG_AX, ax & 0xFF00)
+        elif ah == 0xFF:
+            self.pmd_log.write("p86 version 10\n")
+            ax = self.mu.reg_read(UC_X86_REG_AX)
+            self.mu.reg_write(UC_X86_REG_AX, (ax & 0xFF00) | 0x10)
+        elif ah == 0x06:
+            name = self._filename()
+            status = self._read_pcm_file_status(name)
+            self.pmd_log.write(f"p86 read {name} {status}\n")
+            ax = self.mu.reg_read(UC_X86_REG_AX)
+            self.mu.reg_write(UC_X86_REG_AX, (ax & 0xFF00) | status)
+        else:
+            raise EmulationError(f"unimplemented P86DRV call AH={ah:#04x}")
+
+    # -- Hardware model --------------------------------------------------
+
+    def _adpcm_address(self) -> int:
+        shift = 5 if (self.adpcm_regs[0x01] & 0x03) != 0 else 2
+        address = self.adpcm_regs[0x02] | (self.adpcm_regs[0x03] << 8)
+        return (address << shift) & 0xFFFF
+
+    def _adpcm_write_register(self, reg: int, value: int) -> None:
+        if reg >= 0x20:
+            return
+        self.adpcm_regs[reg] = value
+        if reg == 0x00:
+            self.adpcm_external = (value & 0x20) != 0
+            self.adpcm_record = (value & 0x40) != 0
+            self.adpcm_dummy = 2 if self.adpcm_external and not self.adpcm_record else 0
+        elif reg == 0x03:
+            self.adpcm_addr = self._adpcm_address()
+        elif reg == 0x08:
+            if self.adpcm_record and self.adpcm_external:
+                if self.adpcm_dummy != 0:
+                    self.adpcm_dummy = 0
+                    self.adpcm_addr = self._adpcm_address()
+                self.adpcm_mem[self.adpcm_addr] = value
+                self.adpcm_addr = (self.adpcm_addr + 1) & 0xFFFF
+
+    def _adpcm_read_data(self) -> int:
+        if not self.adpcm_external or self.adpcm_record:
+            return 0xFF
+        if self.adpcm_dummy != 0:
+            self.adpcm_dummy -= 1
+            self.adpcm_addr = self._adpcm_address()
+            return 0
+        value = self.adpcm_mem[self.adpcm_addr]
+        self.adpcm_addr = (self.adpcm_addr + 1) & 0xFFFF
+        return value
+
+    def _on_in(self, mu, port, size, user_data) -> int:
+        if port == self.port46:
+            return 0x08
+        if port == self.port47:
+            return self._adpcm_read_data()
+        if port == self.mmask_port:
+            return self.mmask_value
+        return 0x08
+
+    def _on_out(self, mu, port, size, value, user_data) -> None:
+        if port == self.port46:
+            self.port_addr = value
+        elif port == self.port47:
+            if self.port_addr < 0x20:
+                self._adpcm_write_register(self.port_addr, value)
+        elif port == self.mmask_port:
+            self.mmask_value = value
 
     def _int21(self) -> None:
         ah = (self.mu.reg_read(UC_X86_REG_AX) >> 8) & 0xFF
@@ -397,6 +624,8 @@ class Headers:
     command: str = "mc"
     exit_status: int = 0
     pmd_resident: bool = False
+    board: str = "pmdb2"
+    drivers: list[str] = field(default_factory=list)
 
 
 def split_list(text: str) -> list[str]:
@@ -423,9 +652,25 @@ def parse_headers(mml: bytes) -> Headers:
             headers.exit_status = int(text[len("; Exit status: ") :].strip())
         elif text.startswith("; PMD: "):
             value = text[len("; PMD: ") :].strip()
-            if value != "resident":
+            if value == "resident":
+                headers.pmd_resident = True
+            elif value in BOARD_IDS:
+                headers.pmd_resident = True
+                headers.board = value
+            else:
                 raise EmulationError(f"unknown '; PMD: {value}' header")
-            headers.pmd_resident = True
+        elif text.startswith("; Board: "):
+            value = text[len("; Board: ") :].strip()
+            if value not in BOARD_IDS:
+                raise EmulationError(f"unknown board '{value}'")
+            headers.board = value
+        elif text.startswith("; Drivers: "):
+            value = text[len("; Drivers: ") :]
+            headers.drivers = value.replace(",", " ").split()
+    if any(driver not in {"pps", "ppz8", "p86"} for driver in headers.drivers):
+        raise EmulationError("unknown driver in '; Drivers:' header")
+    if headers.board not in BOARD_IDS:
+        raise EmulationError(f"unknown board '{headers.board}'")
     return headers
 
 
@@ -455,6 +700,8 @@ def repro(mcdir: Path, casesdir: Path, inputfile: Path) -> None:
             console,
             pmd_resident=headers.pmd_resident,
             pmd_log=log,
+            drivers=frozenset(headers.drivers),
+            board=headers.board,
         )
         if (status := machine.run(command_line)) != headers.exit_status:
             raise EmulationError(
@@ -471,7 +718,7 @@ def repro(mcdir: Path, casesdir: Path, inputfile: Path) -> None:
         for name in headers.outputs:
             (casesdir / name).write_bytes((data / name).read_bytes())
         (casesdir / console_name).write_bytes(text.encode("utf-8"))
-        if headers.pmd_resident:
+        if headers.pmd_resident or headers.drivers:
             (casesdir / f"{inputfile.stem}.LOG").write_bytes(
                 log.getvalue().encode("utf-8")
             )

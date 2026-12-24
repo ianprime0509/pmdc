@@ -13,7 +13,13 @@ file must begin with comment lines:
 - `; Exit status: 1` - the status the compiler is expected to exit with,
   defaulting to 0 and usually omitted
 - `; PMD: resident` - makes the trace host install a fake resident PMD; without
-  it the compiler sees no PMD
+  it the compiler sees no PMD. A board name (`pmd`, `pmdb2`, `pmd86`, `pmdppz`,
+  `pmdppze`) is accepted as shorthand for a resident PMD of that board
+- `; Board: pmdb2` - selects the board the fake resident PMD reports; defaults
+  to `pmdb2`
+- `; Drivers: pps ppz8 p86` - installs the named fake resident external
+  drivers (PPSDRV on INT 64h, PPZ8 on INT 7Fh, and P86DRV on INT 65h); space or
+  comma separated
 
 Cases also carry a `; PMDMML.MAN §...` comment naming the manual section(s)
 they cover; like the other comment headers, it is ignored by the harness.
@@ -23,10 +29,14 @@ The console output is compared against a golden named after the case's stem
 
 The harness runs the trace hosts (`mc-trace`, `mch-trace`, `efc-trace`) built
 from `trace.c` and the compiler sources instead of the installed compiler
-binaries. The trace host instruments the PMD resident vtable: every call the
-compiler makes into a resident PMD is recorded, in order, in `TEST.LOG`, one
-event per line (`tondat`, `mstop`, `musdat`, `musname`, `mstart`, and `ff BAR`
-for `ff_music`). Cases that do not use `; PMD: resident` make no such calls.
+binaries. The trace host instruments the resident driver vtables: every call the
+compiler makes into a resident PMD or an external driver is recorded, in
+order, in `TEST.LOG`, one event per line. The PMD events are `tondat`, `mstop`,
+`musdat`, `musname`, `mstart`, `drvchk N` for `get_board`, `pcm` for
+`get_pcm_adr`, `workadr` for `get_workadr`, and `ff BAR` for `ff_music`. The
+external driver events are `pps mem SIZE`, `ppz8 load FORMAT BANK FILENAME
+RESULT`, `p86 busy N`, `p86 version VERSION`, and `p86 read FILENAME RESULT`.
+Cases that do not use `; PMD: resident` or `; Drivers:` make no such calls.
 The `.LOG` golden is optional: a missing `.LOG` is treated as an empty file, so
 a case only needs one when the trace produces output.
 
@@ -56,7 +66,11 @@ output by running the original binary under Unicorn. The `; Command:` header sel
 `MC.EXE`, `MCH.EXE` or `EFC.EXE` from the directory named on the command line.
 With `; PMD: resident`, `repro.py` installs a fake resident PMD at INT 60h that
 returns buffers with the same initial contents as the trace host and writes the
-same event trace to `TEST.LOG`:
+same event trace to `TEST.LOG`. With `; Drivers:`, it also installs fake
+PPSDRV, PPZ8, and P86DRV handlers whose calls are logged in the same form as
+the trace host; the PPZ8 and P86DRV mocks check the run directory for files,
+and P86DRV validates the `.P86`/`.PPC` headers, so the 64 KiB resident ADPCM
+memory and the 32 KiB PPS area start zeroed on both hosts.
 
 ```
 uv run repro.py ../../original/mc48s cases cases/INPUT.MML

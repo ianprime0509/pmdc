@@ -1,0 +1,8 @@
+tondat
+mstop
+musdat
+musname
+pcm
+drvchk 5
+ppz8 load 0 1 TEST.PVI 0
+mstart

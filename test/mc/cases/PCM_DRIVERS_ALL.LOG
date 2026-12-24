@@ -1,0 +1,12 @@
+tondat
+mstop
+musdat
+musname
+ppz8 load 0 0 TEST.PVI 0
+pps mem 32768
+pcm
+p86 busy 0
+p86 version 10
+p86 read TEST.P86 2
+p86 read TEST.PPC 0
+mstart

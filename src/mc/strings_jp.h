@@ -128,6 +128,27 @@ static const char mes_ppzfile[] = "PPZFile  : ";
 static const char mes_ppsfile[] = "PPSFile  : ";
 static const char mes_pcmfile[] = "PCMFile  : ";
 
+// PCMLOAD.INC:1451
+static const char allload_mes[] = "ＰＣＭを定義中です。しばらくお待ち下さい。\n";
+static const char exit1_mes[] = "PCMが定義出来る環境ではありません。\n";
+static const char exit1p_mes[] = "PPSDRVが常駐していません。\n";
+static const char exit2_mes[] = "PCMFileが見つかりません。\n";
+static const char exit2p_mes[] = "PPSFileが見つかりません。\n";
+static const char exit3_mes[] = "PCMFileのFORMATが違います。\n";
+static const char exit3p_mes[] = "PPSDRVの確保容量が足りません。\n";
+static const char exit4_mes[] = "PCMDataが一致したので読み込みません。\n";
+static const char exit4pp_mes[] = "P86DRVの確保容量が足りません。\n";
+static const char exit5_mes[] = "PCMFileが読み込めません。\n";
+static const char exit5p_mes[] = "PPSFileが読み込めません。\n";
+static const char exit6_mes[] = "PCMメモリを他のアプリケーションがアクセス中です。\n";
+static const char exit1z_mes[] = "PCMFileが見つかりません。\n";
+static const char exit2z_mes[] = "PCMFileのデータ形式が違います。\n";
+static const char exit3z_mes[] = "メモリ確保容量が足りません。\n";
+static const char exit4z_mes[] = "EMSハンドルのマッピングができません。\n";
+static const char exit5z_mes[] = "PPZ8が常駐していません。\n";
+static const char ppzbank_mes[] = "PPZ8(";
+static const char ppzbank_end[] = "):";
+
 // LC.INC:586
 static const char loop_mes[] = "\t/ Loop : ";
 static const char loop_mes2[] = "\t/ Found Infinite Local Loop!\n";
