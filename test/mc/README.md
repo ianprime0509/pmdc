@@ -1,8 +1,8 @@
 # MC harness-based tests
 
-Runs the compiled MC, MCH and EFC executables against a directory of test
-cases. Each test case is a source file to be compiled (`.MML`, or `.EML` for
-EFC), and the file must begin with comment lines:
+Runs the MC, MCH and EFC trace hosts against a directory of test cases. Each
+test case is a source file to be compiled (`.MML`, or `.EML` for EFC), and the
+file must begin with comment lines:
 
 - `; Output: TEST.M, TEST.FF` - defines the output files to compare against
 - `; Extra input: ext/TEST.FF` - additional input files for the compiler
@@ -12,12 +12,23 @@ EFC), and the file must begin with comment lines:
   test `mc` itself
 - `; Exit status: 1` - the status the compiler is expected to exit with,
   defaulting to 0 and usually omitted
+- `; PMD: resident` - makes the trace host install a fake resident PMD; without
+  it the compiler sees no PMD
 
 Cases also carry a `; PMDMML.MAN §...` comment naming the manual section(s)
 they cover; like the other comment headers, it is ignored by the harness.
 
 The console output is compared against a golden named after the case's stem
 (`TEST.OUT` for `TEST.MML` or `TEST.EML`), in the same directory as the case.
+
+The harness runs the trace hosts (`mc-trace`, `mch-trace`, `efc-trace`) built
+from `trace.c` and the compiler sources instead of the installed compiler
+binaries. The trace host instruments the PMD resident vtable: every call the
+compiler makes into a resident PMD is recorded, in order, in `TEST.LOG`, one
+event per line (`tondat`, `mstop`, `musdat`, `musname`, `mstart`, and `ff BAR`
+for `ff_music`). Cases that do not use `; PMD: resident` make no such calls.
+The `.LOG` golden is optional: a missing `.LOG` is treated as an empty file, so
+a case only needs one when the trace produces output.
 
 Every file named by `; Output:` must be produced in the run directory and must
 match the file of the same name in the cases directory. A case that expects a
@@ -42,7 +53,10 @@ extending `Command` in `harness.zig` and passing its path from `build.zig`.
 
 Use `repro.py` to take an input source file and produce the true expected
 output by running the original binary under Unicorn. The `; Command:` header selects
-`MC.EXE`, `MCH.EXE` or `EFC.EXE` from the directory named on the command line:
+`MC.EXE`, `MCH.EXE` or `EFC.EXE` from the directory named on the command line.
+With `; PMD: resident`, `repro.py` installs a fake resident PMD at INT 60h that
+returns buffers with the same initial contents as the trace host and writes the
+same event trace to `TEST.LOG`:
 
 ```
 uv run repro.py ../../original/mc48s cases cases/INPUT.MML
@@ -50,7 +64,8 @@ uv run repro.py ../../original/mc48s cases/efc cases/efc/INPUT.EML
 ```
 
 The script implements only the DOS services these commands use (console
-output, file I/O, and process termination), so it does not need DOSBox-X.
+output, file I/O, and process termination), plus the fake resident PMD when
+`; PMD: resident` is present, so it does not need DOSBox-X.
 
 MC requires CRLF line endings in the input source, and the harness splits the
 header comments on them. `.gitattributes` declares `*.MML` and `*.EML` as

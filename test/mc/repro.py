@@ -45,6 +45,16 @@ LOAD_SEG = PSP_SEG + 0x10
 ENV_SEG = 0x0F00
 CF = 1 << 0
 
+# Fake resident PMD layout. The handler only needs a "PMD" signature at
+# +2 for the compiler's residency check; INT 60h itself is dispatched in
+# Python. The data buffers mirror the trace host.
+PMD_SEG = 0x8000
+PMD_HANDLER_OFFSET = 0x0100
+PMD_MUSNAME_OFFSET = 0x0200
+MUSDAT_SEG = 0x9000
+TONDAT_SEG = 0xA000
+TONDAT_SIZE = 32 * 256
+
 
 class EmulationError(Exception):
     pass
@@ -53,9 +63,18 @@ class EmulationError(Exception):
 class DosMachine:
     """A minimal real-mode DOS environment for one EXE."""
 
-    def __init__(self, exe: bytes, cwd: Path, console: BinaryIO):
+    def __init__(
+        self,
+        exe: bytes,
+        cwd: Path,
+        console: BinaryIO,
+        pmd_resident: bool = False,
+        pmd_log: io.StringIO | None = None,
+    ):
         self.cwd = cwd
         self.console = console
+        self.pmd_resident = pmd_resident
+        self.pmd_log = pmd_log
         self.handles: dict[int, tuple[BinaryIO, bool, bool]] = {}
         self.next_handle = 5
         self.exit_code: int | None = None
@@ -63,6 +82,17 @@ class DosMachine:
         self.mu.mem_map(0, MEM_SIZE)
         self.mu.hook_add(UC_HOOK_INTR, self._on_interrupt)
         self._load_exe(exe)
+        if pmd_resident:
+            self._install_pmd_resident()
+
+    def _install_pmd_resident(self) -> None:
+        handler = PMD_SEG * 16 + PMD_HANDLER_OFFSET
+        self.mu.mem_write(handler + 2, b"PMD")
+        self.mu.mem_write(
+            0x60 * 4, struct.pack("<HH", PMD_HANDLER_OFFSET, PMD_SEG)
+        )
+        pattern = bytes(range(256)) * (TONDAT_SIZE // 256)
+        self.mu.mem_write(TONDAT_SEG * 16, pattern)
 
     def _load_exe(self, exe: bytes) -> None:
         fields = struct.unpack_from("<14H", exe, 0)
@@ -140,9 +170,37 @@ class DosMachine:
             self._exit(0)
         elif intno == 0x21:
             self._int21()
+        elif intno == 0x60:
+            self._int60()
         else:
             raise EmulationError(f"unexpected interrupt {intno:#04x}")
         return True
+
+    def _int60(self) -> None:
+        if not self.pmd_resident or self.pmd_log is None:
+            raise EmulationError("unexpected INT 60h with PMD not resident")
+        ah = (self.mu.reg_read(UC_X86_REG_AX) >> 8) & 0xFF
+        if ah == 0x00:
+            self.pmd_log.write("mstart\n")
+        elif ah == 0x01:
+            self.pmd_log.write("mstop\n")
+        elif ah == 0x06:
+            self.pmd_log.write("musdat\n")
+            self.mu.reg_write(UC_X86_REG_DS, MUSDAT_SEG)
+            self.mu.reg_write(UC_X86_REG_DX, 0)
+        elif ah == 0x07:
+            self.pmd_log.write("tondat\n")
+            self.mu.reg_write(UC_X86_REG_DS, TONDAT_SEG)
+            self.mu.reg_write(UC_X86_REG_DX, 0)
+        elif ah == 0x1C:
+            dx = self.mu.reg_read(UC_X86_REG_DX) & 0xFFFF
+            self.pmd_log.write(f"ff {dx}\n")
+        elif ah == 0x21:
+            self.pmd_log.write("musname\n")
+            self.mu.reg_write(UC_X86_REG_DS, PMD_SEG)
+            self.mu.reg_write(UC_X86_REG_DX, PMD_MUSNAME_OFFSET)
+        else:
+            raise EmulationError(f"unimplemented INT 60h call AH={ah:#04x}")
 
     def _int21(self) -> None:
         ah = (self.mu.reg_read(UC_X86_REG_AX) >> 8) & 0xFF
@@ -338,6 +396,7 @@ class Headers:
     options: str | None = None
     command: str = "mc"
     exit_status: int = 0
+    pmd_resident: bool = False
 
 
 def split_list(text: str) -> list[str]:
@@ -362,6 +421,11 @@ def parse_headers(mml: bytes) -> Headers:
             headers.command = text[len("; Command: ") :]
         elif text.startswith("; Exit status: "):
             headers.exit_status = int(text[len("; Exit status: ") :].strip())
+        elif text.startswith("; PMD: "):
+            value = text[len("; PMD: ") :].strip()
+            if value != "resident":
+                raise EmulationError(f"unknown '; PMD: {value}' header")
+            headers.pmd_resident = True
     return headers
 
 
@@ -384,7 +448,14 @@ def repro(mcdir: Path, casesdir: Path, inputfile: Path) -> None:
             (data / Path(name).name).write_bytes((casesdir / name).read_bytes())
 
         console = io.BytesIO()
-        machine = DosMachine(exe.read_bytes(), data, console)
+        log = io.StringIO()
+        machine = DosMachine(
+            exe.read_bytes(),
+            data,
+            console,
+            pmd_resident=headers.pmd_resident,
+            pmd_log=log,
+        )
         if (status := machine.run(command_line)) != headers.exit_status:
             raise EmulationError(
                 f"{exe.name} exited with status {status}, "
@@ -400,6 +471,10 @@ def repro(mcdir: Path, casesdir: Path, inputfile: Path) -> None:
         for name in headers.outputs:
             (casesdir / name).write_bytes((data / name).read_bytes())
         (casesdir / console_name).write_bytes(text.encode("utf-8"))
+        if headers.pmd_resident:
+            (casesdir / f"{inputfile.stem}.LOG").write_bytes(
+                log.getvalue().encode("utf-8")
+            )
 
 
 def main(argv: list[str]) -> int:

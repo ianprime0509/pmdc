@@ -1,0 +1,15 @@
+; Output: PMD_RESIDENT_PLAY.M
+; PMD: resident
+; PMDMML.MAN §2-1, §2-6, §2-7, §2-8, §2-9, §2-10, §2-24
+
+#Title PMD_RESIDENT_PLAY
+#Option /p/a
+#Composer ResidentComposer
+#Arranger ResidentArranger
+#Memo ResidentMemo
+#Jump 16
+#PPZFile test.ppz
+#PPSFile test.pps
+#PCMFile test.pcm
+
+A @1 v12 l4 c d e
