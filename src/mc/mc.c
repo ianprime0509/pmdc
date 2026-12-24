@@ -374,6 +374,77 @@ static void write_disk(struct mc *mc);
 #endif
 // :1562
 static void line_skip(struct mc *mc);
+#if !efc
+// :1572
+static void set_filename_topmd(struct mc *mc);
+// :1631
+static void pcm_read(struct mc *mc);
+// :1681
+static void pcmfile_put(struct mc *mc);
+// :1723
+static void memo_put(struct mc *mc);
+// :1785
+static void put_strings(struct mc *mc, const char *str);
+
+// PCMLOAD.INC:35
+static int ppz_load(struct mc *mc, const char *filename, uint8_t bank);
+// PCMLOAD.INC:63
+static int ppz_load_main(struct mc *mc);
+// PCMLOAD.INC:85
+static int read_ppz8(struct mc *mc, uint8_t bank);
+// PCMLOAD.INC:143
+static int ppz_load_error(struct mc *mc, uint8_t code, uint8_t bank_index);
+// PCMLOAD.INC:188
+static bool ppz8_check(struct mc *mc);
+// PCMLOAD.INC:249
+static int pcm_all_load(struct mc *mc, const char *filename, uint8_t *pcmdata);
+// PCMLOAD.INC:304
+static int pps_load(struct mc *mc, const char *filename);
+// PCMLOAD.INC:352
+static int pps_load_main(struct mc *mc);
+// PCMLOAD.INC:395
+static int all_load(struct mc *mc);
+// PCMLOAD.INC:414
+static int allload_main1(struct mc *mc);
+// PCMLOAD.INC:477
+static int ppc_load_main(struct mc *mc, void *file);
+// PCMLOAD.INC:587
+static int pvi_load(struct mc *mc, void *file);
+// PCMLOAD.INC:638
+static int allload_ppze(struct mc *mc);
+// PCMLOAD.INC:674
+static int p86_load(struct mc *mc);
+// PCMLOAD.INC:828
+static int error_exec(struct mc *mc, const char *mes);
+// PCMLOAD.INC:844
+static bool check_pmdb2(struct mc *mc);
+// PCMLOAD.INC:869
+static bool check_p86drv(struct mc *mc);
+// PCMLOAD.INC:895
+static bool ppsdrv_check(struct mc *mc);
+// PCMLOAD.INC:910
+static void filename_set(struct mc *mc);
+// PCMLOAD.INC:963
+static void write_filename_to_pmdwork(struct mc *mc);
+// PCMLOAD.INC:985
+static void pcmstore(struct mc *mc);
+// PCMLOAD.INC:1159
+static void cli_sub(struct mc *mc);
+// PCMLOAD.INC:1176
+static void sti_sub(struct mc *mc);
+// PCMLOAD.INC:1197
+static int pcmread(struct mc *mc);
+// PCMLOAD.INC:1278
+static void pget(struct mc *mc);
+// PCMLOAD.INC:1306
+static void out46(struct mc *mc, uint8_t reg, uint8_t data);
+// PCMLOAD.INC:1336
+static bool key_check_reset(struct mc *mc);
+// PCMLOAD.INC:1379
+static void key_check_set(struct mc *mc);
+// PCMLOAD.INC:1403
+static void ext_set(struct mc *mc, const char *ext);
+#endif
 // :1803
 static void read_fffile(struct mc *mc);
 // :1909
@@ -1159,6 +1230,14 @@ void mc_init(struct mc *mc) {
     memset(mc->pcm_adr, 0, sizeof(mc->pcm_adr));
     mc->loop_flag = 0;
 
+    // PCMLOAD.INC:1478
+    mc->retry_flag = 0;
+    mc->key_check_push = 0;
+    mc->wait_clock = 0;
+    mc->adpcm_wait = 0;
+    mc->mmask_port = 0;
+    mc->mmask_push = 0;
+
 #undef lengthof
 }
 
@@ -1316,11 +1395,17 @@ void mc_main(struct mc *mc, char *cmdline) {
 #endif
 
     // :377
-    // TODO: PMD resident functionality not implemented
-
-    // :418
-    mc->pmd_flg = 0;
-    memset(mc->voice_buf, 0, sizeof(mc->voice_buf));
+    if (mc->pmd != NULL) {
+        // :398
+        mc->pmd_flg = 1;
+        // :400
+        uint8_t *tondat = mc->pmd->get_tondat_adr(mc->user_data);
+        memcpy(mc->voice_buf, tondat, sizeof(mc->voice_buf));
+    } else {
+        // :418
+        mc->pmd_flg = 0;
+        memset(mc->voice_buf, 0, sizeof(mc->voice_buf));
+    }
 
     // :433
     space_cut(mc);
@@ -1536,7 +1621,11 @@ void mc_main(struct mc *mc, char *cmdline) {
     write_disk(mc);
 #else
     // :1470
-    // TODO: PMD resident functionality not implemented
+    if (mc->pmd_flg != 0) {
+        // :1476
+        uint8_t *tondat = mc->pmd->get_tondat_adr(mc->user_data);
+        memcpy(tondat, mc->voice_buf, sizeof(mc->voice_buf));
+    }
 #endif
 
     // :1494
@@ -1544,11 +1633,33 @@ void mc_main(struct mc *mc, char *cmdline) {
 
     // :1496
 #if !efc
-    // Playing needs a resident PMD, which is not implemented, so this can only
-    // report that the driver is missing (:1519).
     if (mc->play_flg != 0) {
-        print_mes(mc, warning_mes);
-        print_mes(mc, not_pmd_mes);
+        if (mc->pmd_flg == 0) {
+            // :1519
+            print_mes(mc, warning_mes);
+            print_mes(mc, not_pmd_mes);
+        } else {
+            // :1506
+            (void)mc->pmd->mstop_f(mc->user_data);
+            // :1508
+            uint8_t *music = mc->pmd->get_musdat_adr(mc->user_data);
+            size_t len = mc->di - m_start(mc);
+            memcpy(music, m_start(mc), len);
+
+            // :1519
+            set_filename_topmd(mc);
+            if (mc->memo_flg != 0) pcmfile_put(mc);
+            if (mc->pcm_flg != 0) pcm_read(mc);
+
+            // :1535 cli/sti omitted; the host serializes timer callbacks.
+            (void)mc->pmd->mstart_f(mc->user_data);
+            if (mc->jump_flag != 0) {
+                // :1542
+                (void)mc->pmd->ff_music(mc->jump_flag, mc->user_data);
+            }
+
+            if (mc->memo_flg != 0) memo_put(mc);
+        }
     }
 #endif
 
@@ -2048,6 +2159,816 @@ static void write_disk(struct mc *mc) {
 static void line_skip(struct mc *mc) {
     while (*mc->si++ != '\n') ;
 }
+
+#if !efc
+
+// :1572
+static void set_filename_topmd(struct mc *mc) {
+    char *dest = mc->pmd->get_mus_name(mc->user_data);
+
+    // :1580
+#if hyouka
+    const char *source = mc->mml_filename;
+#else
+    const char *source = mc->save_flg != 0 ? mc->m_filename : mc->mml_filename;
+#endif
+    const char *basename = source;
+    for (;;) {
+        char c = *source++;
+        if (sjis_check(c)) {
+            source++;
+            continue;
+        }
+        if (c == 0) break;
+        if (c == '\\') basename = source;
+    }
+
+    // :1603
+    source = basename;
+    int remaining = 12;
+    for (;;) {
+        char c = *source++;
+        *dest++ = c;
+        if (c == 0) return;
+        if (--remaining == 0) {
+            *dest = 0;
+            return;
+        }
+    }
+}
+
+// :1631
+static void pcm_read(struct mc *mc) {
+    if (mc->ppzfile_adr != NULL && *mc->ppzfile_adr != 0) {
+        // :1645
+        (void)ppz_load(mc, mc->ppzfile_adr, 3);
+    }
+
+    // :1655
+    if (mc->ppsfile_adr != NULL && *mc->ppsfile_adr != 0) {
+        (void)pps_load(mc, mc->ppsfile_adr);
+    }
+
+    // :1668
+    if (mc->pcmfile_adr != NULL && *mc->pcmfile_adr != 0) {
+        (void)pcm_all_load(mc, mc->pcmfile_adr, (uint8_t *)mc->mml_buf);
+    }
+}
+
+// PCMLOAD.INC:1471
+static const char adpcm_header[] = "ADPCM DATA for  PMD ver.4.4-  ";
+
+static uint8_t hw_inb(struct mc *mc, uint16_t port) {
+    if (mc->hw == NULL || mc->hw->inb == NULL) return 0x08;
+    return mc->hw->inb(port, mc->user_data);
+}
+
+static void hw_outb(struct mc *mc, uint16_t port, uint8_t value) {
+    if (mc->hw != NULL && mc->hw->outb != NULL) {
+        mc->hw->outb(port, value, mc->user_data);
+    }
+}
+
+// PCMLOAD.INC:35
+static int ppz_load(struct mc *mc, const char *filename, uint8_t bank) {
+    mc->ppz_bank = bank;
+    mc->filename_ofs = (char *)filename;
+    return ppz_load_main(mc);
+}
+
+// PCMLOAD.INC:63
+static int ppz_load_main(struct mc *mc) {
+    uint8_t error_bank = 0;
+    if (!ppz8_check(mc)) {
+        return ppz_load_error(mc, MC_PPZ8_LOAD_NOT_RESIDENT, error_bank);
+    }
+
+    // PCMLOAD.INC:70
+    int result = read_ppz8(mc, 0);
+    if (result != 0) return result;
+
+    // PCMLOAD.INC:72
+    const char *p = mc->filename_ofs;
+    for (;;) {
+        char c = *p++;
+        if (sjis_check(c)) {
+            p++;
+            continue;
+        }
+        if (c == 0 || c == ',') break;
+    }
+    if (p[-1] != ',') return 0;
+
+    // PCMLOAD.INC:76
+    mc->filename_ofs = (char *)p;
+    return read_ppz8(mc, 1);
+}
+
+// PCMLOAD.INC:85
+static int read_ppz8(struct mc *mc, uint8_t bank) {
+    const char *p = mc->filename_ofs;
+    const char *dot = NULL;
+    for (;;) {
+        char c = *p++;
+        if (sjis_check(c)) {
+            p++;
+            continue;
+        }
+        if (c == 0 || c == ',') break;
+        if (c == '.') dot = p;
+    }
+    const char *term = p - 1;
+
+    // PCMLOAD.INC:107
+    bool load = (mc->ppz_bank & 1) != 0;
+    mc->ppz_bank >>= 1;
+    if (!load) return 0;
+
+    // PCMLOAD.INC:110
+    uint8_t format = 1;
+    if (dot != NULL && to_upper(dot[1]) == 'V') format = 0;
+
+    char filename[128];
+    size_t len = (size_t)(term - mc->filename_ofs);
+    if (len >= sizeof(filename)) len = sizeof(filename) - 1;
+    memcpy(filename, mc->filename_ofs, len);
+    filename[len] = 0;
+
+    // PCMLOAD.INC:127
+    uint8_t result = mc->ppz8->load(format, bank, filename, mc->user_data);
+    if (result != 0) {
+        // PCMLOAD.INC:129
+        if (result >= MC_PPZ8_LOAD_NO_MEMORY) {
+            return ppz_load_error(mc, result, bank);
+        }
+        // PCMLOAD.INC:132
+        format ^= 1;
+        result = mc->ppz8->load(format, bank, filename, mc->user_data);
+        if (result != 0) return ppz_load_error(mc, result, bank);
+    }
+    return 0;
+}
+
+// PCMLOAD.INC:143
+static int ppz_load_error(struct mc *mc, uint8_t code, uint8_t bank_index) {
+    const char *mes;
+    switch (code) {
+    case MC_PPZ8_LOAD_READ_ERROR: mes = exit1z_mes; break;
+    case MC_PPZ8_LOAD_BAD_FORMAT: mes = exit2z_mes; break;
+    case MC_PPZ8_LOAD_NO_MEMORY: mes = exit3z_mes; break;
+    case MC_PPZ8_LOAD_EMS_ERROR: mes = exit4z_mes; break;
+    default: mes = exit5z_mes; break;
+    }
+    if (code != MC_PPZ8_LOAD_NOT_RESIDENT && code <= MC_PPZ8_LOAD_EMS_ERROR) {
+        print_mes(mc, ppzbank_mes);
+        print_chr(mc, (char)('1' + bank_index));
+        print_mes(mc, ppzbank_end);
+    }
+    print_mes(mc, mes);
+    return 1;
+}
+
+// PCMLOAD.INC:188
+static bool ppz8_check(struct mc *mc) { return mc->ppz8 != NULL; }
+
+// PCMLOAD.INC:249
+static int pcm_all_load(struct mc *mc, const char *filename, uint8_t *pcmdata) {
+    mc->filename_ofs = (char *)filename;
+    mc->pcmdata_ofs = pcmdata;
+    // PCMLOAD.INC:269
+    mc->pcmwork_ofs = (uint8_t *)mc->pmd->get_pcm_adr(mc->user_data);
+    return all_load(mc);
+}
+
+// PCMLOAD.INC:304
+static int pps_load(struct mc *mc, const char *filename) {
+    mc->filename_ofs = (char *)filename;
+    if (!ppsdrv_check(mc)) return error_exec(mc, exit1p_mes);
+
+    // PCMLOAD.INC:324
+    struct mc_pps_buffer buffer = mc->pps->get_buffer(mc->user_data);
+    mc->pcmdata_ofs = buffer.data;
+    mc->pcmdata_size = buffer.size;
+
+    return pps_load_main(mc);
+}
+
+// PCMLOAD.INC:352
+static int pps_load_main(struct mc *mc) {
+    filename_set(mc);
+
+    // PCMLOAD.INC:358
+    ext_set(mc, "PPS");
+    char oh_filename[128];
+    oh_filename[0] = 0;
+    void *file = opnhnd(mc, mc->filename_buf, oh_filename);
+    if (file == NULL) {
+        // PCMLOAD.INC:367
+        file = opnhnd(mc, mc->filename_ofs, oh_filename);
+        if (file == NULL) return error_exec(mc, exit2p_mes);
+    }
+
+    // PCMLOAD.INC:372
+    uint16_t read_size = (uint16_t)(mc->pcmdata_size + 1);
+    uint16_t read;
+    int status = redhnd(mc, file, mc->pcmdata_ofs, read_size, &read);
+    if (status != 0) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit5p_mes);
+    }
+    if (read == read_size) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit3p_mes);
+    }
+    (void)clohnd(mc, file);
+    return 0;
+}
+
+// PCMLOAD.INC:395
+static int all_load(struct mc *mc) {
+    // PCMLOAD.INC:399
+    if (check_p86drv(mc)) return p86_load(mc);
+
+    // PCMLOAD.INC:401
+    uint8_t board = mc->pmd->get_board(mc->user_data);
+    if (board == 1 || board == 4) return allload_main1(mc);
+    if (board == 5) return allload_ppze(mc);
+    return error_exec(mc, exit1_mes);
+}
+
+// PCMLOAD.INC:414
+static int allload_main1(struct mc *mc) {
+    if (!check_pmdb2(mc)) return error_exec(mc, exit1_mes);
+    filename_set(mc);
+
+    // PCMLOAD.INC:422
+    ext_set(mc, "PPC");
+    char oh_filename[128];
+    oh_filename[0] = 0;
+    void *file = opnhnd(mc, mc->filename_buf, oh_filename);
+    if (file == NULL) {
+        // PCMLOAD.INC:431
+        file = opnhnd(mc, mc->filename_ofs, oh_filename);
+        if (file == NULL) {
+            // PCMLOAD.INC:436
+            ext_set(mc, "P86");
+            file = opnhnd(mc, mc->filename_buf, oh_filename);
+            if (file == NULL) return error_exec(mc, exit2_mes);
+        }
+    }
+
+    // PCMLOAD.INC:444
+    uint16_t read;
+    int status = redhnd(mc, file, mc->pcmdata_ofs, 30, &read);
+    if (status != 0) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit5_mes);
+    }
+    if (read != 30) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit3_mes);
+    }
+
+    // PCMLOAD.INC:453
+    uint8_t *data = mc->pcmdata_ofs;
+    bool is_pvi = data[0] == 'P' && data[1] == 'V' && data[2] == 'I' && data[3] == '2' && data[10] == 0x02;
+    if (is_pvi) return pvi_load(mc, file);
+
+    // PCMLOAD.INC:460
+    if (!(data[0] == 'A' && data[1] == 'D' && data[2] == 'P' && data[3] == 'C' && data[4] == 'M' && data[5] == ' ')) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit3_mes);
+    }
+
+    // PCMLOAD.INC:467
+    status = redhnd(mc, file, mc->pcmwork_ofs, 4 * 256 + 2, &read);
+    if (status != 0) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit5_mes);
+    }
+    if (read != 4 * 256 + 2) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit3_mes);
+    }
+    return ppc_load_main(mc, file);
+}
+
+// PCMLOAD.INC:477
+static int ppc_load_main(struct mc *mc, void *file) {
+    write_filename_to_pmdwork(mc);
+
+    // PCMLOAD.INC:483
+    if (mc->retry_flag == 0) {
+        mc->pcmstart = 0;
+        mc->pcmstop = 0x25;
+        // PCMLOAD.INC:487
+        if (pcmread(mc)) {
+            (void)clohnd(mc, file);
+            return error_exec(mc, exit6_mes);
+        }
+
+        // PCMLOAD.INC:493
+        if (memcmp(mc->pcmdata_ofs + 30, mc->pcmwork_ofs, 4 * 256 + 128 + 2) == 0) {
+            (void)clohnd(mc, file);
+            return error_exec(mc, exit4_mes);
+        }
+    }
+
+    // PCMLOAD.INC:503
+    memcpy(mc->pcmdata_ofs, adpcm_header, 30);
+    memcpy(mc->pcmdata_ofs + 30, mc->pcmwork_ofs, 4 * 256 + 128 + 2);
+    mc->pcmstart = 0;
+    mc->pcmstop = 0x25;
+    pcmstore(mc);
+
+    // PCMLOAD.INC:521
+    print_mes(mc, allload_mes);
+
+    // PCMLOAD.INC:528
+    uint16_t remaining_blocks = read16(mc->pcmwork_ofs);
+    remaining_blocks = (uint16_t)(remaining_blocks - 0x26);
+    mc->pcmstart = 0x26;
+    mc->pcmstop = 0x426;
+
+    for (;;) {
+        // PCMLOAD.INC:534
+        if (remaining_blocks < 0x401) {
+            // PCMLOAD.INC:552
+            if (remaining_blocks != 0) {
+                uint16_t last_blocks = remaining_blocks;
+                remaining_blocks = (uint16_t)(remaining_blocks + mc->pcmstart);
+                mc->pcmstop = remaining_blocks;
+                uint16_t read;
+                int status = redhnd(mc, file, mc->pcmdata_ofs, 0x8000, &read);
+                if (status != 0) {
+                    (void)clohnd(mc, file);
+                    return error_exec(mc, exit5_mes);
+                }
+                uint16_t expected_bytes = (uint16_t)(last_blocks * 32);
+                bool underread = read < expected_bytes;
+                pcmstore(mc);
+                if (underread) {
+                    (void)clohnd(mc, file);
+                    return error_exec(mc, exit3_mes);
+                }
+            }
+            // PCMLOAD.INC:573
+            (void)clohnd(mc, file);
+            return 0;
+        }
+
+        // PCMLOAD.INC:537
+        remaining_blocks = (uint16_t)(remaining_blocks - 0x400);
+        uint16_t next_remaining = remaining_blocks;
+        uint16_t read;
+        int status = redhnd(mc, file, mc->pcmdata_ofs, 0x8000, &read);
+        if (status != 0) {
+            (void)clohnd(mc, file);
+            return error_exec(mc, exit5_mes);
+        }
+        if (read != 0x8000) {
+            (void)clohnd(mc, file);
+            return error_exec(mc, exit3_mes);
+        }
+        pcmstore(mc);
+        mc->pcmstart = (uint16_t)(mc->pcmstart + 0x400);
+        mc->pcmstop = (uint16_t)(mc->pcmstop + 0x400);
+        remaining_blocks = next_remaining;
+    }
+}
+
+// PCMLOAD.INC:587
+static int pvi_load(struct mc *mc, void *file) {
+    // PCMLOAD.INC:591
+    uint16_t read;
+    int status = redhnd(mc, file, mc->pcmdata_ofs + 30, 128 * 4 + 16 - 30, &read);
+    if (status != 0) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit5_mes);
+    }
+    if (read != 128 * 4 + 16 - 30) {
+        (void)clohnd(mc, file);
+        return error_exec(mc, exit3_mes);
+    }
+
+    // PCMLOAD.INC:602
+    uint8_t *source = mc->pcmdata_ofs + 16;
+    uint8_t *pcm_work = mc->pcmwork_ofs;
+    uint8_t *dest = pcm_work + 2;
+    uint16_t next_start = 0;
+    const uint16_t base_offset = 0x26;
+    for (int remaining_voices = 128; remaining_voices > 0; remaining_voices--) {
+        // PCMLOAD.INC:609
+        uint16_t start = read16(source);
+        source += 2;
+        start = (uint16_t)(start + base_offset);
+        write16(dest, start);
+        dest += 2;
+        uint16_t stop = read16(source);
+        source += 2;
+        if (stop == 0) {
+            uint16_t stored_start = read16(dest - 2);
+            write16(dest - 2, (uint16_t)(stored_start - base_offset));
+            stop = (uint16_t)(stop - base_offset);
+        }
+        stop = (uint16_t)(stop + base_offset);
+        write16(dest, stop);
+        dest += 2;
+        if (next_start < stop) {
+            next_start = stop;
+            next_start++;
+        }
+    }
+    // PCMLOAD.INC:627
+    memset(dest, 0, 128 * 2 * 2);
+    write16(pcm_work, next_start);
+    return ppc_load_main(mc, file);
+}
+
+// PCMLOAD.INC:638
+static int allload_ppze(struct mc *mc) {
+    if (!ppz8_check(mc)) {
+        return ppz_load_error(mc, MC_PPZ8_LOAD_NOT_RESIDENT, 0);
+    }
+
+    // PCMLOAD.INC:644
+    filename_set(mc);
+    ext_set(mc, "PVI");
+    // PCMLOAD.INC:650
+    uint8_t result = mc->ppz8->load(0, 1, mc->filename_buf, mc->user_data);
+    if (result == 0) return 0;
+    if (result >= MC_PPZ8_LOAD_NO_MEMORY) {
+        return ppz_load_error(mc, result, 1);
+    }
+
+    // PCMLOAD.INC:657
+    ext_set(mc, "PZI");
+    result = mc->ppz8->load(1, 1, mc->filename_buf, mc->user_data);
+    if (result == 0) return 0;
+    return ppz_load_error(mc, result, 1);
+}
+
+// PCMLOAD.INC:674
+static int p86_load(struct mc *mc) {
+    // PCMLOAD.INC:678
+    if (mc->p86->is_busy(mc->user_data) != 0) {
+        return error_exec(mc, exit6_mes);
+    }
+    // PCMLOAD.INC:682
+    if (mc->p86->get_version(mc->user_data) < 0x10) {
+        return error_exec(mc, exit6_mes);
+    }
+
+    // PCMLOAD.INC:687
+    filename_set(mc);
+    ext_set(mc, "P86");
+    // PCMLOAD.INC:692
+    uint8_t result = mc->p86->read_file(mc->filename_buf, mc->user_data);
+    if (result == 0) return 0;
+    // PCMLOAD.INC:703
+    result = mc->p86->read_file(mc->filename_ofs, mc->user_data);
+    if (result == 0) return 0;
+    // PCMLOAD.INC:710
+    ext_set(mc, "PPC");
+    result = mc->p86->read_file(mc->filename_buf, mc->user_data);
+    if (result != 0) {
+        // PCMLOAD.INC:724
+        switch (result) {
+        case 1: return error_exec(mc, exit1_mes);
+        case 2: return error_exec(mc, exit2_mes);
+        case 3: return error_exec(mc, exit4pp_mes);
+        case 4: return error_exec(mc, exit3_mes);
+        case 5: return error_exec(mc, exit5_mes);
+        default: return error_exec(mc, exit1_mes);
+        }
+    }
+    return 0;
+}
+
+// PCMLOAD.INC:828
+static int error_exec(struct mc *mc, const char *mes) {
+    print_mes(mc, mes);
+    return 1;
+}
+
+// PCMLOAD.INC:844
+static bool check_pmdb2(struct mc *mc) {
+    // PCMLOAD.INC:848
+    struct mc_pmd_work *work = mc->pmd->get_workadr(mc->user_data);
+    // PCMLOAD.INC:851
+    if (work->pcm_gs_flag != 0) return false;
+    // PCMLOAD.INC:854
+    mc->port46 = work->fm2_port1;
+    mc->port47 = work->fm2_port2;
+    return true;
+}
+
+// PCMLOAD.INC:869
+static bool check_p86drv(struct mc *mc) { return mc->p86 != NULL; }
+
+// PCMLOAD.INC:895
+static bool ppsdrv_check(struct mc *mc) { return mc->pps != NULL; }
+
+// PCMLOAD.INC:910
+static void filename_set(struct mc *mc) {
+    // PCMLOAD.INC:914
+    char *p = mc->filename_ofs;
+    for (;;) {
+        char c = *p++;
+        if (sjis_check(c)) {
+            p++;
+            continue;
+        }
+        if (c == 0) break;
+        if (c >= 'a' && c <= 'z') p[-1] = to_upper(c);
+    }
+
+    // PCMLOAD.INC:936
+    char *source = mc->filename_ofs;
+    char *basename = source;
+    for (;;) {
+        char c = *source++;
+        if (sjis_check(c)) {
+            source++;
+            continue;
+        }
+        if (c == 0) break;
+        if (c == '\\') basename = source;
+    }
+    mc->filename_ofs2 = basename;
+}
+
+// PCMLOAD.INC:963
+static void write_filename_to_pmdwork(struct mc *mc) {
+    const char *source = mc->filename_ofs2;
+    char *dest = (char *)mc->pcmwork_ofs + 4 * 256 + 2;
+    int remaining = 128;
+    for (;;) {
+        // PCMLOAD.INC:968
+        remaining--;
+        char c = *source++;
+        *dest++ = c;
+        if (c == 0) break;
+        if (remaining == 0) break;
+    }
+    while (remaining > 0) {
+        *dest++ = 0;
+        remaining--;
+    }
+}
+
+// PCMLOAD.INC:985
+static void pcmstore(struct mc *mc) {
+    key_check_reset(mc);
+
+    // PCMLOAD.INC:988
+    out46(mc, 0x00, 0x01);
+    // PCMLOAD.INC:991
+    out46(mc, 0x10, 0x17);
+    out46(mc, 0x10, 0x80);
+    out46(mc, 0x00, 0x60);
+    out46(mc, 0x01, 0x02);
+    // PCMLOAD.INC:1000
+    out46(mc, 0x0c, 0xff);
+    out46(mc, 0x0d, 0xff);
+    // PCMLOAD.INC:1005
+    out46(mc, 0x02, (uint8_t)mc->pcmstart);
+    out46(mc, 0x03, (uint8_t)(mc->pcmstart >> 8));
+    // PCMLOAD.INC:1013
+    out46(mc, 0x04, 0xff);
+    out46(mc, 0x05, 0xff);
+
+    uint8_t *source = mc->pcmdata_ofs;
+    uint16_t byte_count = (uint16_t)(mc->pcmstop - mc->pcmstart);
+    byte_count = (uint16_t)(byte_count << 5);
+
+    // PCMLOAD.INC:1030
+    if (mc->adpcm_wait == 0) {
+        // PCMLOAD.INC:1118
+        cli_sub(mc);
+        while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+        hw_outb(mc, mc->port46, 0x08);
+        // wait_clock loop omitted.
+        while (byte_count != 0) {
+            byte_count--;
+            hw_outb(mc, mc->port47, *source++);
+            while ((hw_inb(mc, mc->port46) & 0x08) == 0) ;
+        }
+        sti_sub(mc);
+    } else if (mc->adpcm_wait == 1) {
+        // PCMLOAD.INC:1087
+        cli_sub(mc);
+        while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+        hw_outb(mc, mc->port46, 0x08);
+        while (byte_count != 0) {
+            byte_count--;
+            hw_outb(mc, mc->port47, *source++);
+            while ((hw_inb(mc, mc->port46) & 0x08) == 0) ;
+        }
+        sti_sub(mc);
+    } else {
+        // PCMLOAD.INC:1038
+        while (byte_count != 0) {
+            byte_count--;
+            while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+            hw_outb(mc, mc->port46, 0x08);
+            // wait_clock loop omitted.
+            hw_outb(mc, mc->port47, *source++);
+            while ((hw_inb(mc, mc->port46) & 0x08) == 0) ;
+            while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+            hw_outb(mc, mc->port46, 0x10);
+            // wait_clock loop omitted.
+            hw_outb(mc, mc->port47, 0x80);
+        }
+    }
+
+    // PCMLOAD.INC:1144
+    out46(mc, 0x10, 0x00);
+    out46(mc, 0x10, 0x80);
+    out46(mc, 0x00, 0x01);
+    key_check_set(mc);
+}
+
+// PCMLOAD.INC:1159
+static void cli_sub(struct mc *mc) {
+    uint8_t mask = hw_inb(mc, mc->mmask_port);
+    mc->mmask_push = mask;
+    // PCMLOAD.INC:1166
+    hw_outb(mc, mc->mmask_port, (uint8_t)(mask | 0xEF));
+}
+
+// PCMLOAD.INC:1176
+static void sti_sub(struct mc *mc) {
+    hw_outb(mc, mc->mmask_port, mc->mmask_push);
+}
+
+// PCMLOAD.INC:1197
+static int pcmread(struct mc *mc) {
+    // PCMLOAD.INC:1198
+    if (!key_check_reset(mc)) return 1;
+
+    // PCMLOAD.INC:1202
+    out46(mc, 0x00, 0x01);
+    out46(mc, 0x10, 0x00);
+    out46(mc, 0x10, 0x80);
+    out46(mc, 0x00, 0x20);
+    out46(mc, 0x01, 0x02);
+    // PCMLOAD.INC:1214
+    out46(mc, 0x0c, 0xff);
+    out46(mc, 0x0d, 0xff);
+    // PCMLOAD.INC:1218
+    out46(mc, 0x02, (uint8_t)mc->pcmstart);
+    out46(mc, 0x03, (uint8_t)(mc->pcmstart >> 8));
+    // PCMLOAD.INC:1225
+    out46(mc, 0x04, 0xff);
+    out46(mc, 0x05, 0xff);
+
+    // PCMLOAD.INC:1230
+    pget(mc);
+    pget(mc);
+
+    // PCMLOAD.INC:1233
+    uint16_t byte_count = (uint16_t)(mc->pcmstop - mc->pcmstart);
+    byte_count = (uint16_t)(byte_count << 5);
+    uint8_t *dest = mc->pcmdata_ofs;
+
+    // PCMLOAD.INC:1243
+    while (byte_count != 0) {
+        byte_count--;
+        while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+        hw_outb(mc, mc->port46, 0x08);
+        while ((hw_inb(mc, mc->port46) & 0x08) == 0) ;
+        while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+        *dest++ = hw_inb(mc, mc->port47);
+        out46(mc, 0x10, 0x80);
+    }
+
+    // PCMLOAD.INC:1269
+    out46(mc, 0x00, 0x01);
+    key_check_set(mc);
+    return 0;
+}
+
+// PCMLOAD.INC:1278
+static void pget(struct mc *mc) {
+    while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+    hw_outb(mc, mc->port46, 0x08);
+    // wait_clock loop omitted.
+    (void)hw_inb(mc, mc->port47);
+    out46(mc, 0x10, 0x80);
+}
+
+// PCMLOAD.INC:1306
+static void out46(struct mc *mc, uint8_t reg, uint8_t data) {
+    while ((hw_inb(mc, mc->port46) & 0x80) != 0) ;
+    hw_outb(mc, mc->port46, reg);
+    // wait_clock loop omitted.
+    hw_outb(mc, mc->port47, data);
+}
+
+// PCMLOAD.INC:1336
+static bool key_check_reset(struct mc *mc) {
+    // PCMLOAD.INC:1342
+    struct mc_pmd_work *work = mc->pmd->get_workadr(mc->user_data);
+    // PCMLOAD.INC:1347
+    mc->wait_clock = work->wait_clock;
+    mc->adpcm_wait = work->adpcm_wait;
+    mc->mmask_port = 0x02;
+    if (work->va) mc->mmask_port = 0x18a;
+    // PCMLOAD.INC:1356
+    if (work->pcm_access != 0) return false;
+    // PCMLOAD.INC:1358
+    mc->key_check_push = work->key_check;
+    work->key_check = 0;
+    work->pcm_access = 1;
+    work->pcmflag = 0;
+    work->pcm_effec_num = 0xff;
+    if (work->partmask != NULL) *work->partmask &= 0xfd;
+    return true;
+}
+
+// PCMLOAD.INC:1379
+static void key_check_set(struct mc *mc) {
+    // PCMLOAD.INC:1384
+    struct mc_pmd_work *work = mc->pmd->get_workadr(mc->user_data);
+    // PCMLOAD.INC:1388
+    work->key_check = mc->key_check_push;
+    work->pcm_access = 0;
+}
+
+// PCMLOAD.INC:1403
+static void ext_set(struct mc *mc, const char *ext) {
+    const char *source = mc->filename_ofs;
+    char *dest = mc->filename_buf;
+    char *extension = NULL;
+
+    // PCMLOAD.INC:1413
+    for (;;) {
+        char c = *source++;
+        *dest++ = c;
+        if (sjis_check(c)) {
+            *dest++ = *source++;
+            continue;
+        }
+        if (c == 0) break;
+        if (c == '.') extension = dest;
+    }
+    int nul_offset = (int)(dest - mc->filename_buf) - 1;
+
+    // PCMLOAD.INC:1432
+    if (extension == NULL) {
+        extension = dest;
+        dest[-1] = '.';
+    }
+    // PCMLOAD.INC:1442
+    memcpy(extension, ext, 3);
+    if ((extension - mc->filename_buf) + 3 > nul_offset) extension[3] = 0;
+}
+
+// :1681
+static void pcmfile_put(struct mc *mc) {
+    if (mc->ppzfile_adr != NULL && *mc->ppzfile_adr != 0) {
+        print_mes(mc, mes_ppzfile);
+        put_strings(mc, mc->ppzfile_adr);
+    }
+    if (mc->ppsfile_adr != NULL && *mc->ppsfile_adr != 0) {
+        print_mes(mc, mes_ppsfile);
+        put_strings(mc, mc->ppsfile_adr);
+    }
+    if (mc->pcmfile_adr != NULL && *mc->pcmfile_adr != 0) {
+        print_mes(mc, mes_pcmfile);
+        put_strings(mc, mc->pcmfile_adr);
+    }
+}
+
+// :1723
+static void memo_put(struct mc *mc) {
+    if (mc->title_adr != NULL && *mc->title_adr != 0) {
+        print_mes(mc, mes_title);
+        put_strings(mc, mc->title_adr);
+    }
+    if (mc->composer_adr != NULL && *mc->composer_adr != 0) {
+        print_mes(mc, mes_composer);
+        put_strings(mc, mc->composer_adr);
+    }
+    if (mc->arranger_adr != NULL && *mc->arranger_adr != 0) {
+        print_mes(mc, mes_arranger);
+        put_strings(mc, mc->arranger_adr);
+    }
+    for (char **memo = mc->memo_adr; *memo != NULL; memo++) {
+        if ((*memo)[0] == '/') break;
+        print_mes(mc, mes_memo);
+        put_strings(mc, *memo);
+    }
+}
+
+// :1785
+static void put_strings(struct mc *mc, const char *str) {
+    while (*str != 0) print_chr(mc, *str++);
+    print_mes(mc, mes_crlf);
+}
+
+#endif
 
 // :1803
 static void read_fffile(struct mc *mc) {

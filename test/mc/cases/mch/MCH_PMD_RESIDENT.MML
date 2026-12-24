@@ -1,0 +1,9 @@
+; Command: mch
+; PMD: resident
+; Options: /C MCH_PMD_RESIDENT.MML
+; PMDMML.MAN §2-15, §4-1
+
+#Title MCH_PMD_RESIDENT
+#Jump 8
+
+A @1 l4 cdefgab

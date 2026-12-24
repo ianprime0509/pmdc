@@ -1,0 +1,11 @@
+; Output: PCM_P86_LOAD.M
+; PMD: resident
+; Drivers: p86
+; Extra input: ext/PCM86.P86
+; PMDMML.MAN §2-2
+
+#Title PCM_P86_LOAD
+#Option /p
+#PCMFile PCM86.P86
+
+A @1 v12 l4 c

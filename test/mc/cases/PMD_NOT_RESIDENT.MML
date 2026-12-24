@@ -1,0 +1,8 @@
+; Output: PMD_NOT_RESIDENT.M
+; PMDMML.MAN §3-1
+
+#Title PMD_NOT_RESIDENT
+#Option /p
+
+; Playback without a resident PMD reports the warning and skips the PMD calls.
+A @1 v12 l4 c d e
