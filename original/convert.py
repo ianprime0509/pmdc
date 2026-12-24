@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Convert the original PMD PC-98 text files to UTF-8.
 
-The originals are Shift-JIS (CP932) with PC-98 extensions: JIS X 0208 row 12
-box-drawing characters, which CP932 leaves undefined. They also use the JIS X
-0208 characters that Windows-31J replaced with compatibility characters. This
-script restores both and writes UTF-8 with LF line endings.
+The originals are Shift-JIS (CP932) with PC-98 extensions: the half-width
+(row 11) and full-width (row 12) box-drawing characters of JIS X 0208, which
+CP932 leaves undefined. They also use the JIS X 0208 characters that
+Windows-31J replaced with compatibility characters. This script restores both
+and writes UTF-8 with LF line endings.
 
 Usage:
     convert.py INPUT [OUTPUT]
@@ -14,10 +15,32 @@ Usage:
 import sys
 from pathlib import Path
 
+# Rows 11 and 12 are the PC-98 extensions to JIS X 0208 that CP932 leaves
+# undefined. Both tables come from "Unicode mapping for JIS C 6226:1978 with
+# NEC PC98 extensions" at
+# https://harjit.moe/jistables/NEC-C-6226-visual.txt, whose row 11 entries were
+# checked against the PC-98 code chart at
+# http://www.kiwi-us.com/~ohta/pc88/kanji/j98tbl2.gif. The mapping's U+F87F
+# marker for half-width code points is dropped here.
+
+# PC-98 JIS X 0208 row 11 (SJIS 0x8640..0x869E, one char per code point): the
+# half-width box-drawing characters and quotation marks. Unicode has no
+# half-width box-drawing characters, so each is the full-width character of
+# the same shape, except the light vertical, which Unicode has as U+FFE8.
+_ROW11 = (
+    "\u00a0”„─━￨┃┄┅┆┇┈┉┊┋┌┍┎┏┐┑┒┓└┕┖┗┘┙┚┛"
+    "├┝┞┟┠┡┢┣┤┥┦┧┨┩┪┫┬┭┮┯┰┱┲┳┴┵┶┷┸┹┺┻┼"
+    "┽┾┿╀╁╂╃╄╅╆╇╈╉╊╋’¨‘“〔〕〈〉《》『』【】‒"
+)
+assert len(_ROW11) == 94
+
 # PC-98 JIS X 0208 row 12 (SJIS 0x86A2..0x86ED), one char per code point.
+# This row is the JIS X 0208 row 8 box-drawing repertoire in full width, so
+# the code points run U+2500..U+254B in order.
 _ROW12 = (
-    "─━│┃─━│┃─━│┃┌┌┌┏┐┐┐┓└└└┗┘┘┘┛"
-    "├├├├┠├├┣┤┤┤┤┨┤┤┫┬┬┬┬┯┬┬┳┴┴┴┴┷┴┴┻┼┼┼┼┼┼┼┼┼┼┼┼┼┼┼╋"
+    "─━│┃┄┅┆┇┈┉┊┋┌┍┎┏┐┑┒┓└┕┖┗┘┙┚┛├┝┞┟"
+    "┠┡┢┣┤┥┦┧┨┩┪┫┬┭┮┯┰┱┲┳┴┵┶┷┸┹┺┻┼┽┾┿"
+    "╀╁╂╃╄╅╆╇╈╉╊╋"
 )
 assert len(_ROW12) == 0x86EE - 0x86A2
 
@@ -30,6 +53,11 @@ _OVERRIDES = {
     0x8192: 0x00A3,  # ￡ -> £  POUND SIGN
     0x81CA: 0x00AC,  # ￢ -> ¬  NOT SIGN
 }
+# SJIS has no 0x7F trail byte, so the row skips it: cols 1-63 are
+# 0x8640..0x867E and cols 64-94 are 0x8680..0x869E.
+_OVERRIDES.update({
+    0x8640 + i + (i >= 63): ord(ch) for i, ch in enumerate(_ROW11)
+})
 _OVERRIDES.update({0x86A2 + i: ord(ch) for i, ch in enumerate(_ROW12)})
 
 
