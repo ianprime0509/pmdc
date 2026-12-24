@@ -250,6 +250,7 @@ fn addVedse(
         .files = &.{
             "vedse.c",
             "vedse_main.c",
+            "vedse_terminal.c",
         },
         .flags = cflags,
     });
