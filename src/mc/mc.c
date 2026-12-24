@@ -374,6 +374,18 @@ static void write_disk(struct mc *mc);
 #endif
 // :1562
 static void line_skip(struct mc *mc);
+#if !efc
+// :1572
+static void set_filename_topmd(struct mc *mc);
+// :1631
+static void pcm_read(struct mc *mc);
+// :1681
+static void pcmfile_put(struct mc *mc);
+// :1723
+static void memo_put(struct mc *mc);
+// :1785
+static void put_strings(struct mc *mc, const char *str);
+#endif
 // :1803
 static void read_fffile(struct mc *mc);
 // :1909
@@ -1316,11 +1328,17 @@ void mc_main(struct mc *mc, char *cmdline) {
 #endif
 
     // :377
-    // TODO: PMD resident functionality not implemented
-
-    // :418
-    mc->pmd_flg = 0;
-    memset(mc->voice_buf, 0, sizeof(mc->voice_buf));
+    if (mc->pmd != NULL) {
+        // :398
+        mc->pmd_flg = 1;
+        // :400
+        uint8_t *tondat = mc->pmd->get_tondat_adr(mc->user_data);
+        memcpy(mc->voice_buf, tondat, sizeof(mc->voice_buf));
+    } else {
+        // :418
+        mc->pmd_flg = 0;
+        memset(mc->voice_buf, 0, sizeof(mc->voice_buf));
+    }
 
     // :433
     space_cut(mc);
@@ -1536,7 +1554,11 @@ void mc_main(struct mc *mc, char *cmdline) {
     write_disk(mc);
 #else
     // :1470
-    // TODO: PMD resident functionality not implemented
+    if (mc->pmd_flg != 0) {
+        // :1476
+        uint8_t *tondat = mc->pmd->get_tondat_adr(mc->user_data);
+        memcpy(tondat, mc->voice_buf, sizeof(mc->voice_buf));
+    }
 #endif
 
     // :1494
@@ -1544,11 +1566,33 @@ void mc_main(struct mc *mc, char *cmdline) {
 
     // :1496
 #if !efc
-    // Playing needs a resident PMD, which is not implemented, so this can only
-    // report that the driver is missing (:1519).
     if (mc->play_flg != 0) {
-        print_mes(mc, warning_mes);
-        print_mes(mc, not_pmd_mes);
+        if (mc->pmd_flg == 0) {
+            // :1519
+            print_mes(mc, warning_mes);
+            print_mes(mc, not_pmd_mes);
+        } else {
+            // :1506
+            (void)mc->pmd->mstop_f(mc->user_data);
+            // :1508
+            uint8_t *music = mc->pmd->get_musdat_adr(mc->user_data);
+            size_t len = mc->di - m_start(mc);
+            memcpy(music, m_start(mc), len);
+
+            // :1519
+            set_filename_topmd(mc);
+            if (mc->memo_flg != 0) pcmfile_put(mc);
+            if (mc->pcm_flg != 0) pcm_read(mc);
+
+            // :1535 cli/sti omitted; the host serializes timer callbacks.
+            (void)mc->pmd->mstart_f(mc->user_data);
+            if (mc->jump_flag != 0) {
+                // :1542
+                (void)mc->pmd->ff_music(mc->jump_flag, mc->user_data);
+            }
+
+            if (mc->memo_flg != 0) memo_put(mc);
+        }
     }
 #endif
 
@@ -2048,6 +2092,95 @@ static void write_disk(struct mc *mc) {
 static void line_skip(struct mc *mc) {
     while (*mc->si++ != '\n') ;
 }
+
+#if !efc
+
+// :1572
+static void set_filename_topmd(struct mc *mc) {
+    char *dest = mc->pmd->get_mus_name(mc->user_data);
+
+    // :1580
+#if hyouka
+    const char *source = mc->mml_filename;
+#else
+    const char *source = mc->save_flg != 0 ? mc->m_filename : mc->mml_filename;
+#endif
+    const char *basename = source;
+    for (;;) {
+        char c = *source++;
+        if (sjis_check(c)) {
+            source++;
+            continue;
+        }
+        if (c == 0) break;
+        if (c == '\\') basename = source;
+    }
+
+    // :1603
+    source = basename;
+    int remaining = 12;
+    for (;;) {
+        char c = *source++;
+        *dest++ = c;
+        if (c == 0) return;
+        if (--remaining == 0) {
+            *dest = 0;
+            return;
+        }
+    }
+}
+
+// :1631
+static void pcm_read(struct mc *mc) {
+    // The PCM, PPZ, and PPS file loaders live in PCMLOAD.INC, which is not
+    // translated yet. There is nothing to do when no names were given.
+    (void)mc;
+}
+
+// :1681
+static void pcmfile_put(struct mc *mc) {
+    if (mc->ppzfile_adr != NULL && *mc->ppzfile_adr != 0) {
+        print_mes(mc, mes_ppzfile);
+        put_strings(mc, mc->ppzfile_adr);
+    }
+    if (mc->ppsfile_adr != NULL && *mc->ppsfile_adr != 0) {
+        print_mes(mc, mes_ppsfile);
+        put_strings(mc, mc->ppsfile_adr);
+    }
+    if (mc->pcmfile_adr != NULL && *mc->pcmfile_adr != 0) {
+        print_mes(mc, mes_pcmfile);
+        put_strings(mc, mc->pcmfile_adr);
+    }
+}
+
+// :1723
+static void memo_put(struct mc *mc) {
+    if (mc->title_adr != NULL && *mc->title_adr != 0) {
+        print_mes(mc, mes_title);
+        put_strings(mc, mc->title_adr);
+    }
+    if (mc->composer_adr != NULL && *mc->composer_adr != 0) {
+        print_mes(mc, mes_composer);
+        put_strings(mc, mc->composer_adr);
+    }
+    if (mc->arranger_adr != NULL && *mc->arranger_adr != 0) {
+        print_mes(mc, mes_arranger);
+        put_strings(mc, mc->arranger_adr);
+    }
+    for (char **memo = mc->memo_adr; *memo != NULL; memo++) {
+        if ((*memo)[0] == '/') break;
+        print_mes(mc, mes_memo);
+        put_strings(mc, *memo);
+    }
+}
+
+// :1785
+static void put_strings(struct mc *mc, const char *str) {
+    while (*str != 0) print_chr(mc, *str++);
+    print_mes(mc, mes_crlf);
+}
+
+#endif
 
 // :1803
 static void read_fffile(struct mc *mc) {

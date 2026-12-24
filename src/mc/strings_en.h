@@ -120,6 +120,19 @@ static const char titmes[] =
 // :8199
 static const char finmes[] = "Compilation completed.\n";
 
+// :8200
+static const char mes_crlf[] = "\n";
+static const char mes_title[] =
+    "\nStarting playback.\n"
+    "\n"
+    "Title    : ";
+static const char mes_composer[] = "Composer : ";
+static const char mes_arranger[] = "Arranger : ";
+static const char mes_memo[] = "         : ";
+static const char mes_ppzfile[] = "PPZFile  : ";
+static const char mes_ppsfile[] = "PPSFile  : ";
+static const char mes_pcmfile[] = "PCMFile  : ";
+
 // LC.INC:586
 static const char loop_mes[] = "\t/ Loop : ";
 static const char loop_mes2[] = "\t/ Found Infinite Local Loop!\n";

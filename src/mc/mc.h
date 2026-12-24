@@ -1,6 +1,7 @@
 #ifndef PMDC_MC_H
 #define PMDC_MC_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 // The standard C noreturn attribute is not a property of function types and
@@ -88,6 +89,22 @@ struct mc_hs3 {
     // The name of the macro. If the name is fewer than 30 characters, there
     // will be a NUL indicating the end of the name.
     char name[30];
+};
+
+// The vtable for PMD resident functionality (INT 60h).
+struct mc_pmd {
+    // INT 60h, AH=00h: starts playback.
+    bool (*mstart_f)(void *user_data);
+    // INT 60h, AH=01h: stops playback.
+    bool (*mstop_f)(void *user_data);
+    // INT 60h, AH=06h: returns the module data area.
+    uint8_t *(*get_musdat_adr)(void *user_data);
+    // INT 60h, AH=07h: returns the voice data area.
+    uint8_t *(*get_tondat_adr)(void *user_data);
+    // INT 60h, AH=1Ch: fast-forwards to the given bar.
+    uint8_t (*ff_music)(uint16_t bar, void *user_data);
+    // INT 60h, AH=21h: returns the module file name buffer.
+    char *(*get_mus_name)(void *user_data);
 };
 
 // struct mc contains the global state of the MC process. The original
@@ -442,6 +459,8 @@ struct mc {
     };
 
     const struct mc_sys *sys;
+    // Checks for PMD resident (e.g. :384) check whether this is non-null.
+    const struct mc_pmd *pmd;
     void *user_data;
 };
 
