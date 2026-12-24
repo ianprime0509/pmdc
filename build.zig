@@ -243,16 +243,24 @@ fn addVedse(
         .target = target,
         .optimize = optimize,
         .link_libc = true,
+        .link_libcpp = true,
     });
     mod.addCMacro("lang", b.fmt("{}", .{lang_num}));
+    addYmfm(b, mod);
     mod.addCSourceFiles(.{
         .root = b.path("src/vedse"),
         .files = &.{
             "vedse.c",
             "vedse_main.c",
+            "vedse_stdio.c",
             "vedse_terminal.c",
         },
         .flags = cflags,
+    });
+    mod.addCSourceFiles(.{
+        .root = b.path("src/vedse"),
+        .files = &.{"vedse_ymfm.cpp"},
+        .flags = cppflags,
     });
 
     return b.addExecutable(.{
