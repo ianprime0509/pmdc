@@ -1,0 +1,113 @@
+#ifndef PMDC_VEDSE_H
+#define PMDC_VEDSE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+// The standard C noreturn attribute is not a property of function types and
+// can't be used on function pointers, so we can't use it here.
+#ifdef __GNUC__
+#define PMDC_NORETURN __attribute__((noreturn))
+#else
+#define PMDC_NORETURN
+#endif
+
+struct vedse;
+
+// The vtable for system functions.
+// Reference for DOS INT 21 functions: https://www.stanislavs.org/helppc/int_21.html
+//
+// All system interactions are done via these functions, which mostly correspond
+// to DOS system functions. An implementation of this vtable using the C
+// standard library I/O functionality is available in vedse_stdio.c, but other
+// implementations are possible if desired.
+//
+// To increase the flexibility of possible system function implementations, all
+// vtable functions accept a user_data parameter, which is passed as the
+// user_data set in the vedse "global" structure.
+struct vedse_sys {
+    // DOS INT 21,2
+    void (*putc)(char c, void *user_data);
+    // DOS INT 21,9
+    // But mes is expected to be null-terminated, not $-terminated.
+    void (*print)(const char *mes, void *user_data);
+    // DOS INT 21,A
+    // Buffered line input. On entry buffer[0] holds the maximum number of
+    // characters to read; on return buffer[1] holds the number of characters
+    // read, and they start at buffer[2], terminated by a carriage return
+    // (:355, :433). Like DOS, the implementation echoes the input.
+    void (*line_input)(char *buffer, void *user_data);
+    // DOS INT 21,3C
+    void *(*create)(const char *filename, void *user_data);
+    // DOS INT 21,3D
+    void *(*open)(const char *filename, void *user_data);
+    // DOS INT 21,3E
+    int (*close)(void *file, void *user_data);
+    // DOS INT 21,3F
+    int (*read)(void *file, void *dest, uint16_t n, uint16_t *read, void *user_data);
+    // DOS INT 21,40
+    int (*write)(void *file, void *data, uint16_t n, void *user_data);
+    // DOS INT 21,4C
+    PMDC_NORETURN void (*exit)(int status, void *user_data);
+};
+
+// A keystroke as returned by the keyboard BIOS. The comments give the original
+// register each field corresponds to.
+struct vedse_key {
+    uint8_t chr;  // AL
+    uint8_t scan; // AH
+};
+
+// The vtable for hardware interaction functions.
+//
+// The editor accesses the FM chip directly through the ports stored in
+// fm_port1/fm_port2, including the 0AAh probe value that port_check writes and
+// reads back through the FM data port, the OPNA ID port 0A460h, which it reads
+// and switches off and on, and the FM data port mask registers. It also writes
+// 5Fh as a settle delay, and reads the keyboard through the BIOS. An
+// implementation must model the FM chip and the keyboard; the 5Fh delay port may
+// be recorded or ignored.
+//
+// The original brackets its FM accesses with cli/sti and uses inline `loop $`
+// settle delays; the host owns exclusion and chip timing. As in the PMD
+// translation, the original's absolute reads of the EPSON machine ID in the ROM
+// at 0FD80:0002/0004 (:1213, :1277) are omitted, so an EPSON host is treated
+// like any other.
+struct vedse_hw {
+    // Raw port I/O.
+    uint8_t (*inb)(uint16_t port, void *user_data);
+    void (*outb)(uint16_t port, uint8_t v, void *user_data);
+
+    // The keyboard BIOS. The editor drives the keyboard through INT 18h.
+    // INT 18h, AH=01h: checks whether a keystroke is available without removing
+    // it, reporting it in *key. Returns false when the key buffer is empty
+    // (:147).
+    bool (*check_key)(struct vedse_key *key, void *user_data);
+    // INT 18h, AH=00h: reads a keystroke and removes it from the key buffer
+    // (:159).
+    struct vedse_key (*get_key)(void *user_data);
+    // INT 18h, AH=05h: reads a keystroke and removes it if one is available,
+    // reporting it in *key. Returns false when the key buffer is empty (:262).
+    bool (*get_key_check)(struct vedse_key *key, void *user_data);
+    // INT 18h, AH=04h: reads the keystroke bitmap byte selected by index and
+    // returns its value (:235).
+    uint8_t (*key_bitmap)(uint8_t index, void *user_data);
+};
+
+// struct vedse contains the global state of the VEDSE process. The original
+// assembly implementation simply used global variables, but this translation
+// moves all global state into this struct to improve its flexibility of use.
+// The data segment fields (:1382-1664) have not been translated yet.
+struct vedse {
+    const struct vedse_sys *sys;
+    const struct vedse_hw *hw;
+    void *user_data;
+};
+
+// Initializes the global state of the program. The caller must set sys, hw, and
+// user_data first; vedse_init preserves them.
+void vedse_init(struct vedse *vedse);
+// Runs the program.
+void vedse_main(struct vedse *vedse, char *cmdline);
+
+#endif
