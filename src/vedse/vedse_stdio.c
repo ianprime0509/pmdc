@@ -7,15 +7,71 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
+// The messages hold the escape sequences of the PC-98's console, which a
+// terminal emulator either reads as something else or ignores. This maps the
+// sequences the editor uses to their modern equivalents; every other byte is
+// printed unchanged. The PC-98 meanings are the ones in the escape sequence
+// reference at http://www.246.ne.jp/~sim/v6prf05.htm:
+//
+// - ESC* clears the whole screen and homes the cursor, which a terminal
+//   emulator does not implement at all. The editor's screen (:1508) is printed
+//   right after it and starts with the title bar, which expects the home
+//   position, so it landed wherever the cursor happened to be.
+// - ESC[47m and ESC[37m are whole-attribute codes, "reverse white" and
+//   "white", so the editor's reverse/normal pair (:1586) is reverse video on
+//   and off. A terminal's SGR codes set the foreground and background
+//   separately, so 47m left the background set behind it, and every field the
+//   editor highlighted afterwards painted over what followed.
+// - ESC[>5h and ESC[>5l hide and show the cursor, the opposite way round from
+//   the terminal's DEC private mode (:1589-1590).
+// - ESC[>1h and ESC[>1l say whether the bottom line of the screen belongs to
+//   the program or to the system (:1588), which has no equivalent.
+struct vedse_pc98_sequence {
+    const char *sequence;
+    const char *replacement;
+};
+
+static const struct vedse_pc98_sequence pc98_sequences[] = {
+    {"\033*", "\033[2J\033[H"},  // clear the screen and home the cursor
+    {"\033[47m", "\033[7m"},     // reverse white: reverse video on
+    {"\033[37m", "\033[27m"},    // white: the default attribute
+    {"\033[>5h", "\033[?25l"},   // hide the cursor
+    {"\033[>5l", "\033[?25h"},   // show the cursor
+    {"\033[>1h", ""},            // the bottom line is the program's
+    {"\033[>1l", ""},            // the bottom line is the system's
+};
+
+// The PC-98 console sequence at the front of `mes`, or NULL.
+static const struct vedse_pc98_sequence *pc98_sequence(const char *mes) {
+    for (size_t i = 0; i < sizeof(pc98_sequences) / sizeof(pc98_sequences[0]); i++) {
+        size_t length = strlen(pc98_sequences[i].sequence);
+        if (strncmp(mes, pc98_sequences[i].sequence, length) == 0) return &pc98_sequences[i];
+    }
+    return NULL;
+}
+
+// The console holds no output of its own: the original's DOS output calls went
+// straight to the screen, so a terminal backend has to flush what it prints.
 static void vedse_stdio_putc(char c, void *user_data) {
     (void)user_data;
     fputc(c, stdout);
+    fflush(stdout);
 }
 
 static void vedse_stdio_print(const char *mes, void *user_data) {
     (void)user_data;
-    fprintf(stdout, "%s", mes);
+    while (*mes != 0) {
+        const struct vedse_pc98_sequence *sequence = *mes == '\033' ? pc98_sequence(mes) : NULL;
+        if (sequence == NULL) {
+            fputc(*mes++, stdout);
+        } else {
+            fputs(sequence->replacement, stdout);
+            mes += strlen(sequence->sequence);
+        }
+    }
+    fflush(stdout);
 }
 
 // DOS INT 21,A driven by the keyboard backend. The terminal runs in raw mode

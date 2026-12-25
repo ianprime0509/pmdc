@@ -3,6 +3,9 @@
 // Unlike the MC and PMD translations, the messages printed to standard output
 // keep the original's CRLF line endings: the editor runs the terminal in raw
 // mode, where a lone LF does not return the carriage.
+//
+// The escape sequences in them are the PC-98 console's, and are translated for
+// a terminal emulator on the way out by vedse_stdio.
 
 // :1489
 #define escp "\033"
