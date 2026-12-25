@@ -3,22 +3,31 @@
 #include "vedse_terminal.h"
 #include "vedse_ymfm.h"
 
+#include "miniaudio.h"
+
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <threads.h>
 
 // The vedse_hw wrappers. The backend is the user_data, and each wrapper passes
 // the half of it that the matching vedse_terminal or vedse_ymfm function
 // expects. This is the only place the two halves are combined into one vtable.
 static uint8_t backend_inb(uint16_t port, void *user_data) {
     struct vedse_backend *backend = user_data;
-    return vedse_ymfm_inb(backend->ymfm, port);
+    mtx_lock(&backend->chip_lock);
+    uint8_t value = vedse_ymfm_inb(backend->ymfm, port);
+    mtx_unlock(&backend->chip_lock);
+    return value;
 }
 
 static void backend_outb(uint16_t port, uint8_t value, void *user_data) {
     struct vedse_backend *backend = user_data;
+    mtx_lock(&backend->chip_lock);
     vedse_ymfm_outb(backend->ymfm, port, value);
+    mtx_unlock(&backend->chip_lock);
 }
 
 static bool backend_check_key(struct vedse_key *key, void *user_data) {
@@ -49,6 +58,65 @@ static const struct vedse_hw vedse_hw_backend = {
     .get_key_check = backend_get_key_check,
     .key_bitmap = backend_key_bitmap,
 };
+
+// The audio output, which plays whatever the chip produces: the editor's port
+// accesses program the chip on the main thread, and the audio thread pulls the
+// samples the chip produces at its own pace. The editor does not wait for
+// audio, so samples it produces faster than that queue up in the backend.
+enum {
+    playback_frames = 512,
+};
+
+struct playback {
+    struct vedse_backend *backend;
+    int32_t samples[2 * playback_frames];
+};
+
+static int16_t to_pcm16(int32_t sample) {
+    if (sample > INT16_MAX) return INT16_MAX;
+    if (sample < INT16_MIN) return INT16_MIN;
+    return (int16_t)sample;
+}
+
+static void playback_callback(ma_device *device, void *output, const void *input,
+                              ma_uint32 frame_count) {
+    (void)input;
+    struct playback *playback = device->pUserData;
+    struct vedse_backend *backend = playback->backend;
+    int16_t *out = output;
+
+    while (frame_count != 0) {
+        ma_uint32 frames =
+            frame_count < (ma_uint32)playback_frames ? frame_count : (ma_uint32)playback_frames;
+        mtx_lock(&backend->chip_lock);
+        vedse_ymfm_generate(backend->ymfm, frames, playback->samples);
+        mtx_unlock(&backend->chip_lock);
+        for (ma_uint32 i = 0; i < 2 * frames; i++) {
+            out[i] = to_pcm16(playback->samples[i]);
+        }
+        out += 2 * frames;
+        frame_count -= frames;
+    }
+}
+
+// Opens the audio device and starts pulling samples from the chip. A host with
+// no audio output only reports a failure: sound is feedback, not the editor's
+// job, so the editor runs without it.
+static bool start_playback(struct playback *playback, ma_device *device) {
+    ma_device_config config = ma_device_config_init(ma_device_type_playback);
+    config.playback.format = ma_format_s16;
+    config.playback.channels = 2;
+    config.sampleRate = vedse_ymfm_sample_rate(playback->backend->ymfm);
+    config.dataCallback = playback_callback;
+    config.pUserData = playback;
+
+    if (ma_device_init(NULL, &config, device) != MA_SUCCESS) return false;
+    if (ma_device_start(device) != MA_SUCCESS) {
+        ma_device_uninit(device);
+        return false;
+    }
+    return true;
+}
 
 // The PMD_CHIP and PMD_BOARD values are the ones pmd_play.c accepts on its
 // command line. The editor needs its whole command line for the file name, so
@@ -152,6 +220,19 @@ int main(int argc, char **argv) {
         .terminal = &terminal,
         .ymfm = ymfm,
     };
+    if (mtx_init(&backend.chip_lock, mtx_plain) != thrd_success) {
+        fprintf(stderr, "%s: failed to initialize the chip lock\n", program);
+        vedse_terminal_destroy(&terminal);
+        vedse_ymfm_destroy(ymfm);
+        return 1;
+    }
+
+    struct playback playback = {.backend = &backend};
+    ma_device device;
+    bool playing = start_playback(&playback, &device);
+    if (!playing) {
+        fprintf(stderr, "%s: no audio output; playing silently\n", program);
+    }
 
     struct vedse vedse = {0};
     vedse.sys = &vedse_sys_stdio;
@@ -160,6 +241,8 @@ int main(int argc, char **argv) {
     vedse_init(&vedse);
     vedse_main(&vedse, cmdline);
 
+    if (playing) ma_device_uninit(&device);
+    mtx_destroy(&backend.chip_lock);
     vedse_terminal_destroy(&terminal);
     vedse_ymfm_destroy(ymfm);
 

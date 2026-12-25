@@ -83,10 +83,10 @@ pub fn build(b: *std.Build) void {
     efc_exe.root_module.addCMacro("efc", "1");
     b.installArtifact(efc_exe);
 
-    const vedse_exe = addVedse(b, "vedse", target, optimize, lang_num);
-    b.installArtifact(vedse_exe);
-
     const miniaudio_lib = addMiniaudio(b, target, optimize);
+
+    const vedse_exe = addVedse(b, "vedse", target, optimize, lang_num, miniaudio_lib);
+    b.installArtifact(vedse_exe);
 
     const test_step = b.step("test", "Run all tests");
 
@@ -238,6 +238,7 @@ fn addVedse(
     target: std.Build.ResolvedTarget,
     optimize: std.builtin.OptimizeMode,
     lang_num: u16,
+    miniaudio_lib: *std.Build.Step.Compile,
 ) *std.Build.Step.Compile {
     const mod = b.createModule(.{
         .target = target,
@@ -262,6 +263,8 @@ fn addVedse(
         .files = &.{"vedse_ymfm.cpp"},
         .flags = cppflags,
     });
+    mod.addIncludePath(b.dependency("miniaudio", .{}).path("."));
+    mod.linkLibrary(miniaudio_lib);
 
     return b.addExecutable(.{
         .name = name,
