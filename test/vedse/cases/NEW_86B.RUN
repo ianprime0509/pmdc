@@ -1,0 +1,5 @@
+; Board: 86B
+; Chip: YM2608
+
+main NEW.FF
+key-press esc

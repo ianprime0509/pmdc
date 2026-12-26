@@ -1,0 +1,14 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+key-press right
+key-press up
+key-press down
+key-press left
+key-press f1
+key-press f2
+key-press f3
+key-press f4
+key-press esc

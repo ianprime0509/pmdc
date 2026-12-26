@@ -201,6 +201,62 @@ pub fn build(b: *std.Build) void {
     mc_test_step.dependOn(&mc_test_run.step);
     test_step.dependOn(mc_test_step);
     test_step.dependOn(pmd_test_step);
+
+    const vedse_trace_step = b.step("test-vedse-traces", "Run the VEDSE trace tests");
+    const vedse_trace_harness_mod = b.createModule(.{
+        .root_source_file = b.path("test/vedse/harness.zig"),
+        .target = b.graph.host,
+        .optimize = .Debug,
+    });
+    const vedse_trace_harness_exe = b.addExecutable(.{
+        .name = "vedse-trace-harness",
+        .root_module = vedse_trace_harness_mod,
+    });
+    b.installArtifact(vedse_trace_harness_exe);
+    const vedse_trace_exe = addVedseTrace(b, target, optimize, lang_num);
+    b.installArtifact(vedse_trace_exe);
+
+    const vedse_trace_run = b.addRunArtifact(vedse_trace_harness_exe);
+    vedse_trace_run.addFileArg(vedse_trace_exe.getEmittedBin());
+    vedse_trace_run.addDirectoryArg(b.path("test/vedse/cases"));
+    vedse_trace_run.addCheck(.{ .expect_term = .{ .exited = 0 } });
+    // The cache does not see changes to the cases directory.
+    vedse_trace_run.has_side_effects = true;
+    vedse_trace_step.dependOn(&vedse_trace_run.step);
+    test_step.dependOn(vedse_trace_step);
+}
+
+// The VEDSE trace host drives the translated editor's typed interface with a
+// scripted keyboard and a fake FM board. The editor is interactive, so there is
+// no timer and no resident driver: only the board and the keyboard are models.
+fn addVedseTrace(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+    lang_num: u16,
+) *std.Build.Step.Compile {
+    const mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    mod.addCMacro("lang", b.fmt("{}", .{lang_num}));
+    mod.addIncludePath(b.path("src/vedse"));
+    mod.addCSourceFiles(.{
+        .root = b.path("src/vedse"),
+        .files = &.{"vedse.c"},
+        .flags = cflags,
+    });
+    mod.addCSourceFiles(.{
+        .root = b.path("test/vedse"),
+        .files = &.{"trace.c"},
+        .flags = cflags,
+    });
+
+    return b.addExecutable(.{
+        .name = "vedse-trace",
+        .root_module = mod,
+    });
 }
 
 fn addMc(

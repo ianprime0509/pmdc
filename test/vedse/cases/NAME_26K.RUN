@@ -1,0 +1,10 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+key-press f6
+key-press v
+key-press g
+key-press cr
+key-press esc

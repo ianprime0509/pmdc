@@ -1,0 +1,9 @@
+; Board: 86B
+; Chip: YM2608
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+key-press c
+key-release c
+key-press right
+key-press esc
