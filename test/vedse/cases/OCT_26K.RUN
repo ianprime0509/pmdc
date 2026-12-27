@@ -1,0 +1,10 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+key-press ins
+key-press del
+key-press rollup
+key-press rolldown
+key-press esc

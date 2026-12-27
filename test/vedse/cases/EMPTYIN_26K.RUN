@@ -1,0 +1,9 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+; return enters the value input, and the second return leaves it empty
+key-press cr
+key-press cr
+key-press esc

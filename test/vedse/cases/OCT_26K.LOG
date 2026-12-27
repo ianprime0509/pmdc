@@ -1,0 +1,883 @@
+print "Voice Editor for PMD .FF file with SSG-EG ver.1.9a\r\n      Programmed by M.Kajihara 2020.03.07\r\n\r\n"
+outb 88 ff
+outb 188 ff
+outb 288 ff
+outb 388 ff
+outb 88 b
+outb 8a aa
+print "\e[>1h\e[>5h\e*\e*[[[ PMD Voice Editor ver.1.9a ]]] / Programmed by M.Kajihara 2020.03.07\r\n\e[03;00H=================== Edit Area ===================\e[25;00H=================================================\e[14;00H=================== Push Area ===================\e[05;00H      NUM ALG FBL\r\n      000 000 000\r\n       AR  DR  SR  RR  SL  TL  KS  ML  DT AMS SEG\r\nslot1 000 000 000 000 000 000 000 000 000 000 000\r\nslot2 000 000 000 000 000 000 000 000 000 000 000\r\nslot3 000 000 000 000 000 000 000 000 000 000 000\r\nslot4 000 000 000 000 000 000 000 000 000 000 000\r\n\e[03;52H====== Key Instruction ======\e[04;52H--------- PLAY系統 ----------\e[05;52Hフルキー下２段   鍵盤(cがド) \e[06;52HINS/DEL          Octave +1/-1\e[07;52H--------- EDIT系統 ----------\e[08;52H↑↓←→         カーソル移動\e[09;52H数字又は改行     数値 入力   \e[10;52HROLLUP/ROLLDOWN  数値 +1/-1  \e[11;52Hf･1              ↓Push      \e[12;52Hf･2              ↑↓Exchange\e[13;52Hf･3              ↑Pop       \e[14;52Hf･4              変更前に戻す\e[15;52Hf･6              音色名の変更\e[16;52H------ MML書き出し系統 ------\e[17;52Hf･7              一個(SEG有) \e[18;52Hf･8              一個(SEG無) \e[19;52Hf･9              全部(SEG有) \e[20;52Hf･10             全部(SEG無) \e[21;52H---------- その他 -----------\e[22;52HHELP             KEY／ALG切替\e[23;52HESC              saveして終了\e[24;52HQ                saveせず終了\e[25;52H=============================\e[16;00H      NUM ALG FBL\r\n      000 000 000\r\n       AR  DR  SR  RR  SL  TL  KS  ML  DT AMS SEG\r\nslot1 000 000 000 000 000 000 000 000 000 000 000\r\nslot2 000 000 000 000 000 000 000 000 000 000 000\r\nslot3 000 000 000 000 000 000 000 000 000 000 000\r\nslot4 000 000 000 000 000 000 000 000 000 000 000\r\n\e[37m\e[05;38HOctave : "
+putc '0'
+putc '0'
+putc '4'
+print "\e[06;07H"
+putc '0'
+putc '0'
+putc '0'
+print "\e[06;11H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 b0
+outb 8a 3f
+print "\e[06;15H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 b0
+outb 8a 3f
+print "\e[08;07H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 50
+outb 8a 7
+print "\e[08;11H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 60
+outb 8a 7
+print "\e[08;15H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 70
+outb 8a 7
+print "\e[08;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 80
+outb 8a 60
+print "\e[08;23H"
+putc '0'
+putc '0'
+putc '6'
+outb 88 80
+outb 8a 60
+print "\e[08;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 40
+outb 8a 0
+print "\e[08;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 50
+outb 8a 7
+print "\e[08;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 30
+outb 8a 0
+print "\e[08;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 30
+outb 8a 0
+print "\e[08;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 60
+outb 8a 7
+print "\e[08;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 90
+outb 8a 0
+print "\e[09;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 58
+outb 8a c0
+print "\e[09;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 68
+outb 8a 0
+print "\e[09;15H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 78
+outb 8a 0
+print "\e[09;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 88
+outb 8a 0
+print "\e[09;23H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 88
+outb 8a 0
+print "\e[09;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 48
+outb 8a 0
+print "\e[09;31H"
+putc '0'
+putc '0'
+putc '3'
+outb 88 58
+outb 8a c0
+print "\e[09;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 38
+outb 8a 0
+print "\e[09;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 38
+outb 8a 0
+print "\e[09;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 68
+outb 8a 0
+print "\e[09;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 98
+outb 8a 0
+print "\e[10;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 54
+outb 8a 0
+print "\e[10;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 64
+outb 8a 0
+print "\e[10;15H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 74
+outb 8a 1
+print "\e[10;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 84
+outb 8a 0
+print "\e[10;23H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 84
+outb 8a 0
+print "\e[10;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 44
+outb 8a 0
+print "\e[10;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 54
+outb 8a 0
+print "\e[10;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 34
+outb 8a 0
+print "\e[10;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 34
+outb 8a 0
+print "\e[10;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 64
+outb 8a 0
+print "\e[10;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 94
+outb 8a 0
+print "\e[11;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 5c
+outb 8a 0
+print "\e[11;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 6c
+outb 8a 0
+print "\e[11;15H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 7c
+outb 8a 0
+print "\e[11;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 8c
+outb 8a f0
+print "\e[11;23H"
+putc '0'
+putc '1'
+putc '5'
+outb 88 8c
+outb 8a f0
+print "\e[11;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 4c
+outb 8a 0
+print "\e[11;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 5c
+outb 8a 0
+print "\e[11;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 3c
+outb 8a 0
+print "\e[11;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 3c
+outb 8a 0
+print "\e[11;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 6c
+outb 8a 0
+print "\e[11;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 9c
+outb 8a 0
+print "\e[05;21HName : ???????\e[47m\e[06;07H"
+putc '0'
+putc '0'
+putc '0'
+print "\e[37m\e[37m\e[05;38HOctave : "
+putc '0'
+putc '0'
+putc '5'
+print "\e[47m\e[06;07H"
+putc '0'
+putc '0'
+putc '0'
+print "\e[37m\e[37m\e[05;38HOctave : "
+putc '0'
+putc '0'
+putc '4'
+print "\e[47m\e[06;07H"
+putc '0'
+putc '0'
+putc '0'
+print "\e[37m\e[06;07H"
+putc '0'
+putc '0'
+putc '1'
+print "\e[06;11H"
+putc '0'
+putc '0'
+putc '4'
+outb 88 b0
+outb 8a 2c
+print "\e[06;15H"
+putc '0'
+putc '0'
+putc '5'
+outb 88 b0
+outb 8a 2c
+print "\e[08;07H"
+putc '0'
+putc '0'
+putc '8'
+outb 88 50
+outb 8a 8
+print "\e[08;11H"
+putc '0'
+putc '0'
+putc '6'
+outb 88 60
+outb 8a 6
+print "\e[08;15H"
+putc '0'
+putc '0'
+putc '4'
+outb 88 70
+outb 8a 4
+print "\e[08;19H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 80
+outb 8a c1
+print "\e[08;23H"
+putc '0'
+putc '1'
+putc '2'
+outb 88 80
+outb 8a c1
+print "\e[08;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 40
+outb 8a 0
+print "\e[08;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 50
+outb 8a 8
+print "\e[08;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 30
+outb 8a 0
+print "\e[08;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 30
+outb 8a 0
+print "\e[08;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 60
+outb 8a 6
+print "\e[08;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 90
+outb 8a 0
+print "\e[09;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 58
+outb 8a 0
+print "\e[09;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 68
+outb 8a 80
+print "\e[09;15H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 78
+outb 8a 0
+print "\e[09;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 88
+outb 8a 0
+print "\e[09;23H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 88
+outb 8a 0
+print "\e[09;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 48
+outb 8a 0
+print "\e[09;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 58
+outb 8a 0
+print "\e[09;35H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 38
+outb 8a 11
+print "\e[09;39H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 38
+outb 8a 11
+print "\e[09;43H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 68
+outb 8a 80
+print "\e[09;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 98
+outb 8a 0
+print "\e[10;07H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 54
+outb 8a 1
+print "\e[10;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 64
+outb 8a 0
+print "\e[10;15H"
+putc '0'
+putc '1'
+putc '8'
+outb 88 74
+outb 8a 12
+print "\e[10;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 84
+outb 8a 0
+print "\e[10;23H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 84
+outb 8a 0
+print "\e[10;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 44
+outb 8a 0
+print "\e[10;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 54
+outb 8a 1
+print "\e[10;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 34
+outb 8a 0
+print "\e[10;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 34
+outb 8a 0
+print "\e[10;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 64
+outb 8a 0
+print "\e[10;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 94
+outb 8a 0
+print "\e[11;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 5c
+outb 8a 40
+print "\e[11;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 6c
+outb 8a 0
+print "\e[11;15H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 7c
+outb 8a 0
+print "\e[11;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 8c
+outb 8a 40
+print "\e[11;23H"
+putc '0'
+putc '0'
+putc '4'
+outb 88 8c
+outb 8a 40
+print "\e[11;27H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 4c
+outb 8a 1
+print "\e[11;31H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 5c
+outb 8a 40
+print "\e[11;35H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 3c
+outb 8a 11
+print "\e[11;39H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 3c
+outb 8a 11
+print "\e[11;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 6c
+outb 8a 0
+print "\e[11;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 9c
+outb 8a 0
+print "\e[05;21HName : ???????\e[47m\e[06;07H"
+putc '0'
+putc '0'
+putc '1'
+print "\e[37m\e[06;07H"
+putc '0'
+putc '0'
+putc '0'
+print "\e[06;11H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 b0
+outb 8a 3f
+print "\e[06;15H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 b0
+outb 8a 3f
+print "\e[08;07H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 50
+outb 8a 7
+print "\e[08;11H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 60
+outb 8a 7
+print "\e[08;15H"
+putc '0'
+putc '0'
+putc '7'
+outb 88 70
+outb 8a 7
+print "\e[08;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 80
+outb 8a 60
+print "\e[08;23H"
+putc '0'
+putc '0'
+putc '6'
+outb 88 80
+outb 8a 60
+print "\e[08;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 40
+outb 8a 0
+print "\e[08;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 50
+outb 8a 7
+print "\e[08;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 30
+outb 8a 0
+print "\e[08;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 30
+outb 8a 0
+print "\e[08;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 60
+outb 8a 7
+print "\e[08;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 90
+outb 8a 0
+print "\e[09;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 58
+outb 8a c0
+print "\e[09;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 68
+outb 8a 0
+print "\e[09;15H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 78
+outb 8a 0
+print "\e[09;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 88
+outb 8a 0
+print "\e[09;23H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 88
+outb 8a 0
+print "\e[09;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 48
+outb 8a 0
+print "\e[09;31H"
+putc '0'
+putc '0'
+putc '3'
+outb 88 58
+outb 8a c0
+print "\e[09;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 38
+outb 8a 0
+print "\e[09;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 38
+outb 8a 0
+print "\e[09;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 68
+outb 8a 0
+print "\e[09;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 98
+outb 8a 0
+print "\e[10;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 54
+outb 8a 0
+print "\e[10;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 64
+outb 8a 0
+print "\e[10;15H"
+putc '0'
+putc '0'
+putc '1'
+outb 88 74
+outb 8a 1
+print "\e[10;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 84
+outb 8a 0
+print "\e[10;23H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 84
+outb 8a 0
+print "\e[10;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 44
+outb 8a 0
+print "\e[10;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 54
+outb 8a 0
+print "\e[10;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 34
+outb 8a 0
+print "\e[10;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 34
+outb 8a 0
+print "\e[10;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 64
+outb 8a 0
+print "\e[10;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 94
+outb 8a 0
+print "\e[11;07H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 5c
+outb 8a 0
+print "\e[11;11H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 6c
+outb 8a 0
+print "\e[11;15H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 7c
+outb 8a 0
+print "\e[11;19H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 8c
+outb 8a f0
+print "\e[11;23H"
+putc '0'
+putc '1'
+putc '5'
+outb 88 8c
+outb 8a f0
+print "\e[11;27H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 4c
+outb 8a 0
+print "\e[11;31H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 5c
+outb 8a 0
+print "\e[11;35H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 3c
+outb 8a 0
+print "\e[11;39H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 3c
+outb 8a 0
+print "\e[11;43H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 6c
+outb 8a 0
+print "\e[11;47H"
+putc '0'
+putc '0'
+putc '0'
+outb 88 9c
+outb 8a 0
+print "\e[05;21HName : ???????\e[47m\e[06;07H"
+putc '0'
+putc '0'
+putc '0'
+print "\e[37m"
+ff BANK.FF 00 00 00 00 00 00 00 00 07 00 c0 00 07 00 00 00 07 01 00 00 60 00 00 f0 3f 00 00 00 00 00 00 00 00 00 11 11 00 00 00 01 08 01 00 40 06 00 80 00 04 12 00 00 c1 00 00 40 2c 00 00 00 00 00 00 00 00 00 56 12 00 00 00 04 09 02 c0 00 04 00 80 00 02 14 00 00 60 00 00 f0 27 7 zero bytes
+print "\e[>1l\e[>5l\e*saveして終了しました。\r\n"
+ret exit 00

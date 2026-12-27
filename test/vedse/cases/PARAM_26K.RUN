@@ -1,0 +1,36 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+; alg, given a value above its maximum
+key-press right
+key-press 9
+key-press cr
+; fbl, which shares alg's byte
+key-press right
+key-press 3
+key-press cr
+; right from fbl skips the empty entries at the end of the row to slot 1's
+; first parameter
+key-press right
+key-press right
+key-press right
+key-press right
+key-press right
+; sl, rotated by four bits
+key-press 9
+key-press cr
+key-press right
+key-press right
+; ks, rotated by six bits, given a value above its maximum
+key-press 9
+key-press cr
+key-press right
+key-press right
+key-press right
+key-press right
+; seg, the SSG-EG parameter
+key-press 9
+key-press cr
+key-press esc

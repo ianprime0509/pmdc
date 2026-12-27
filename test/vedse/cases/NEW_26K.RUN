@@ -1,0 +1,5 @@
+; Board: 26K
+; Chip: YM2203
+
+main NEW.FF
+key-press esc

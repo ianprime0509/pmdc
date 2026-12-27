@@ -1,0 +1,5 @@
+; Board: none
+; Chip: YM2203
+
+main NEW.FF
+key-press esc

@@ -1,0 +1,2 @@
+print "Voice Editor for PMD .FF file with SSG-EG ver.1.9a\r\n      Programmed by M.Kajihara 2020.03.07\r\n\r\nUsage: vedse filename[.FF]\r\n"
+ret exit 01

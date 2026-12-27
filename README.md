@@ -10,6 +10,7 @@ Current translation coverage includes:
 - MCH: the trial version of the MML compiler (for historical interest)
 - EFC: the sound effect compiler
 - PMD (and its variants for various boards): the music driver
+- VEDSE: the voice/instrument/patch editor
 
 This project has several goals:
 
@@ -44,21 +45,19 @@ By default, the output will contain the original Japanese messages for usage
 information, errors, etc. To compile with English messages, run
 `zig build -Dlang=en` instead.
 
-## Usage
-
-`zig build` installs MC, MCH, and EFC to `zig-out/bin`, along with a simple
-`pmd-play` utility to play a module. The `pmd-play` utility is built for each
-variant of the original PMD executable, so `pmd86-play`, `pmdppz-play`, etc. are
-also available.
+## Usage summary
 
 ```
 mc SONG.MML               # MML compiler
 mch SONG.MML              # MML compiler with evaluation listings
-efc SONG.MML              # EFC effect compiler
+efc /V SONG.EML           # EFC effect compiler
 pmd-play SONG.M           # play a module on an FM chip
 pmd86-play SONG.M         # the PCM86 variant, and so on for pmdb2, pmdppz,
                           # pmdppze, pmdva, and pmdva1
+vedse BANK.FF             # voice editor
 ```
+
+## Translation style
 
 This translation is intended to behave in exactly the same way as the original
 programs, including bugs and quirks, with a few exceptions:
