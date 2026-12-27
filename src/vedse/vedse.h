@@ -39,7 +39,8 @@ struct vedse_sys {
     // Buffered line input. On entry buffer[0] holds the maximum number of
     // characters to read; on return buffer[1] holds the number of characters
     // read, and they start at buffer[2], terminated by a carriage return
-    // (:355, :433). Like DOS, the implementation echoes the input.
+    // (:355, :433). Like DOS, the implementation echoes the input and erases
+    // the last character on a backspace.
     void (*line_input)(char *buffer, void *user_data);
     // DOS INT 21,3C
     void *(*create)(const char *filename, void *user_data);

@@ -97,6 +97,16 @@ static void vedse_stdio_line_input(char *buffer, void *user_data) {
     while (n < max) {
         struct vedse_key key = vedse_terminal_get_key(terminal);
         if (key.chr == '\r' || key.chr == '\n') break;
+        if (key.chr == '\b') {
+            // DOS erases the last character and echoes the erase as a
+            // backspace, space, backspace so the character leaves the screen.
+            if (n != 0) {
+                n--;
+                fputs("\b \b", stdout);
+                fflush(stdout);
+            }
+            continue;
+        }
         if (key.chr == 0) continue;
         buffer[2 + n++] = (char)key.chr;
         fputc(key.chr, stdout);

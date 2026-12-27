@@ -116,10 +116,10 @@ static const struct terminal_music_key music_keys[] = {
     {']', ']', 0x28, 0x05, 0x01}, // E-
 };
 
-// A key the editor's key_table knows: the kitty code that stands in for it, the
-// PC-98 scan code the table matches the key by, and the character the BIOS
-// reported in AL. Only the numeric input and the digit test (:150-153) read AL,
-// so the keys whose PC-98 character the code does not give keep it 0.
+// A key this backend maps to the PC-98 keyboard: the kitty code that stands in
+// for it, the PC-98 scan code the editor matches the key by, and the character
+// the BIOS reported in AL. Only the numeric input and the digit test (:150-153)
+// read AL, so the keys whose PC-98 character the code does not give keep it 0.
 struct terminal_command_key {
     uint32_t code;
     uint8_t scan;
@@ -148,6 +148,10 @@ static const struct terminal_command_key command_keys[] = {
     {terminal_key_f9, 0x6a, 0},          // f・9
     {terminal_key_f10, 0x6b, 0},         // f・10
     {terminal_key_f11, 0x3f, 0},         // help
+    // Backspace is not in the editor's tables, so the editor ignores it
+    // (:177-185), but the line input still has to erase the last character on
+    // it, as DOS's buffered input does (:355, :433).
+    {terminal_key_backspace, 0x0e, 0x08}, // backspace
 };
 
 // One decoded key event, before the editor's tables are applied to it.
