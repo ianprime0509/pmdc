@@ -457,70 +457,70 @@ void vedse_main(struct vedse *vedse, char *cmdline) {
     int key_index;
 
     // :133
-main_loop:
-    cursor = vedse->cursor;
-    if (cursor->max == 0) {
-        // :137
-        cursor = &vedse->table[2]; // t_fbl
-        vedse->cursor = cursor;
-    }
+    for (;;) {
+        cursor = vedse->cursor;
+        if (cursor->max == 0) {
+            // :137
+            cursor = &vedse->table[2]; // t_fbl
+            vedse->cursor = cursor;
+        }
 
-    // :141
+        // :141
 ml_00:
-    print_mes(vedse, reverse);
-    print_param(vedse, voice_data, cursor);
-    print_mes(vedse, normal);
+        print_mes(vedse, reverse);
+        print_param(vedse, voice_data, cursor);
+        print_mes(vedse, normal);
 
-    // :145
-    while (!vedse->hw->check_key(&key, vedse->user_data)) ;
+        // :145
+        while (!vedse->hw->check_key(&key, vedse->user_data)) ;
 
-    // :151
-    if (key.chr >= '0' && key.chr <= '9') {
-        voice_data = param_input(vedse, voice_data, cursor);
-        goto main_loop;
-    }
+        // :151
+        if (key.chr >= '0' && key.chr <= '9') {
+            voice_data = param_input(vedse, voice_data, cursor);
+            continue;
+        }
 
-    // :157
-    key = vedse->hw->get_key(vedse->user_data);
-    scan = key.scan;
+        // :157
+        key = vedse->hw->get_key(vedse->user_data);
+        scan = key.scan;
 
-    key_index = -1;
-    for (int i = key_length - 1; i >= 0; i--) {
-        if (vedse->key_table[i] == scan) {
-            key_index = i;
-            break;
+        key_index = -1;
+        for (int i = key_length - 1; i >= 0; i--) {
+            if (vedse->key_table[i] == scan) {
+                key_index = i;
+                break;
+            }
+        }
+        if (key_index < 0) {
+            if (!sound(vedse, scan)) goto ml_00;
+            continue;
+        }
+
+        switch (key_index) {
+        // :1421 key_jumptable
+        case 0: main_exit(vedse); break;
+        case 1: voice_data = param_oneup(vedse, voice_data, cursor); break;
+        case 2: voice_data = param_onedown(vedse, voice_data, cursor); break;
+        case 3: move_up(vedse, voice_data, cursor); break;
+        case 4: move_down(vedse, voice_data, cursor); break;
+        case 5: move_left(vedse, voice_data, cursor); break;
+        case 6: move_right(vedse, voice_data, cursor); break;
+        case 7: voice_data = param_input(vedse, voice_data, cursor); break;
+        case 8: main_exit2(vedse); break;
+        case 9: oct_up(vedse); break;
+        case 10: oct_down(vedse); break;
+        case 11: push_param(vedse, voice_data); break;
+        case 12: exchange_param(vedse, voice_data); break;
+        case 13: pop_param(vedse, voice_data); break;
+        case 14: pop_param_2(vedse, voice_data); break;
+        case 15: set_vname(vedse, voice_data, cursor); break;
+        case 16: write_mml3(vedse, voice_data); break;
+        case 17: write_mml4(vedse, voice_data); break;
+        case 18: write_mml1(vedse); break;
+        case 19: write_mml2(vedse); break;
+        case 20: notice_put(vedse); break;
         }
     }
-    if (key_index < 0) {
-        if (!sound(vedse, scan)) goto ml_00;
-        goto main_loop;
-    }
-
-    switch (key_index) {
-    // :1421 key_jumptable
-    case 0: main_exit(vedse); break;
-    case 1: voice_data = param_oneup(vedse, voice_data, cursor); break;
-    case 2: voice_data = param_onedown(vedse, voice_data, cursor); break;
-    case 3: move_up(vedse, voice_data, cursor); break;
-    case 4: move_down(vedse, voice_data, cursor); break;
-    case 5: move_left(vedse, voice_data, cursor); break;
-    case 6: move_right(vedse, voice_data, cursor); break;
-    case 7: voice_data = param_input(vedse, voice_data, cursor); break;
-    case 8: main_exit2(vedse); break;
-    case 9: oct_up(vedse); break;
-    case 10: oct_down(vedse); break;
-    case 11: push_param(vedse, voice_data); break;
-    case 12: exchange_param(vedse, voice_data); break;
-    case 13: pop_param(vedse, voice_data); break;
-    case 14: pop_param_2(vedse, voice_data); break;
-    case 15: set_vname(vedse, voice_data, cursor); break;
-    case 16: write_mml3(vedse, voice_data); break;
-    case 17: write_mml4(vedse, voice_data); break;
-    case 18: write_mml1(vedse); break;
-    case 19: write_mml2(vedse); break;
-    case 20: notice_put(vedse); break;
-    }
-    goto main_loop;
 }
 
 // :177
@@ -838,7 +838,9 @@ static uint8_t *set_param(struct vedse *vedse, uint8_t *voice_data, struct vedse
             rotated = rol8(rotated, 1);
             voice_data[offset + 4] = (uint8_t)((rotated & 0x80) | (voice_data[offset + 4] & 0x7f));
             voice_data[offset + 12] = (uint8_t)((rotated & 0x60) | (voice_data[offset + 12] & 0x9f));
-            goto sp_02;
+            // :661 -> :626
+            opnset(vedse, param->opnadr, value);
+            return voice_data;
         }
         // :618
         value = rol8(value, (unsigned)rot);
@@ -846,15 +848,12 @@ static uint8_t *set_param(struct vedse *vedse, uint8_t *voice_data, struct vedse
     }
 
     // :620 sp_01
-    {
-        uint8_t current = voice_data[offset];
-        current &= (uint8_t)~mask;
-        value |= current;
-        voice_data[offset] = value;
-    }
+    uint8_t current = voice_data[offset];
+    current &= (uint8_t)~mask;
+    value |= current;
+    voice_data[offset] = value;
 
     // :626 sp_02
-sp_02:
     opnset(vedse, param->opnadr, value);
     return voice_data;
 }
@@ -1039,9 +1038,10 @@ static void write_mml_all(struct vedse *vedse) {
         index--;
     }
     if (all_zero) {
-        // :907
+        // :907 -> :948
         // The original leaves the newly created file open on this path.
-        goto wm_fin;
+        print_mes(vedse, mes_fin);
+        return;
     }
 
     // :909
@@ -1071,7 +1071,6 @@ static void write_mml_all(struct vedse *vedse) {
     // :943
     if (clohnd(vedse, file) != 0) diskerror2(vedse);
 
-wm_fin:
     // :948
     print_mes(vedse, mes_fin);
 }
@@ -1251,21 +1250,22 @@ static bool port_check(struct vedse *vedse) {
     uint8_t remaining = 4;
     uint16_t port = 0x088;
 
-checkloop_norm:
-    // The original's cli/sti and 100-iteration settle loops are omitted; the
-    // host owns exclusion and chip timing.
-    outb(vedse, port, 0x0b);
-    port = (uint16_t)(port + 2);
-    outb(vedse, port, 0xaa);
-    uint8_t value = inb(vedse, port);
-    port = (uint16_t)(port - 2);
-    if (value == 0xaa) return set_port(vedse, port);
+    // :1178
+    for (;;) {
+        // The original's cli/sti and 100-iteration settle loops are omitted; the
+        // host owns exclusion and chip timing.
+        outb(vedse, port, 0x0b);
+        port = (uint16_t)(port + 2);
+        outb(vedse, port, 0xaa);
+        uint8_t value = inb(vedse, port);
+        port = (uint16_t)(port - 2);
+        if (value == 0xaa) return set_port(vedse, port);
 
-    // :1197
-    remaining--;
-    if (remaining == 0) return pc_error(vedse);
-    port = (uint16_t)(port + 0x100);
-    goto checkloop_norm;
+        // :1197
+        remaining--;
+        if (remaining == 0) return pc_error(vedse);
+        port = (uint16_t)(port + 0x100);
+    }
 }
 
 // :1209
@@ -1282,43 +1282,44 @@ static bool check_86b(struct vedse *vedse) {
     uint8_t remaining = 2;
     port = 0x188;
 
-checkloop_86b:
-    outb(vedse, port, 0xff);
-    port = (uint16_t)(port + 2);
-    value = inb(vedse, port);
-    port = (uint16_t)(port - 2);
-    value--;
-    if (value != 0) goto checkexit_86b;
+    // :1229
+    for (;;) {
+        outb(vedse, port, 0xff);
+        port = (uint16_t)(port + 2);
+        value = inb(vedse, port);
+        port = (uint16_t)(port - 2);
+        value--;
+        if (value != 0) goto checkexit_86b;
 
-    // :1243
-    port = (uint16_t)(port + 4);
-    value = inb(vedse, port);
-    uint8_t first = value;
-    port = (uint16_t)(port + 2);
-    value = inb(vedse, port);
-    port = (uint16_t)(port - 6);
-    value &= first;
-    value++;
-    if (value != 0) goto checkexit_86b;
+        // :1243
+        port = (uint16_t)(port + 4);
+        value = inb(vedse, port);
+        uint8_t first = value;
+        port = (uint16_t)(port + 2);
+        value = inb(vedse, port);
+        port = (uint16_t)(port - 6);
+        value &= first;
+        value++;
+        if (value != 0) goto checkexit_86b;
 
-    // :1253
-    uint16_t saved_port = port;
-    port = 0xa460;
-    value = inb(vedse, port);
-    outb(vedse, 0x5f, value);
-    value &= 0xfc;
-    value |= 1;
-    outb(vedse, port, value);
-    port = saved_port;
+        // :1253
+        uint16_t saved_port = port;
+        port = 0xa460;
+        value = inb(vedse, port);
+        outb(vedse, 0x5f, value);
+        value &= 0xfc;
+        value |= 1;
+        outb(vedse, port, value);
+        port = saved_port;
 
-    return set_port(vedse, port);
+        return set_port(vedse, port);
 
 checkexit_86b:
-    // :1264
-    remaining--;
-    if (remaining == 0) return pc_error(vedse);
-    port = (uint16_t)(port + 0x100);
-    goto checkloop_86b;
+        // :1264
+        remaining--;
+        if (remaining == 0) return pc_error(vedse);
+        port = (uint16_t)(port + 0x100);
+    }
 }
 
 // :1273
@@ -1336,31 +1337,30 @@ static bool check_spb(struct vedse *vedse) {
     uint8_t remaining = 4;
     port = 0x088;
 
-checkloop_spb:
-    outb(vedse, port, 0xff);
-    port = (uint16_t)(port + 2);
-    value = inb(vedse, port);
-    port = (uint16_t)(port - 2);
-    value--;
-    if (value != 0) goto checkexit_spb;
-
-    // :1307
-    port = (uint16_t)(port + 4);
-    value = inb(vedse, port);
-    uint8_t first = value;
-    port = (uint16_t)(port + 2);
-    value = inb(vedse, port);
-    port = (uint16_t)(port - 6);
-    value &= first;
-    value++;
-    if (value != 0) return set_port(vedse, port);
-
-checkexit_spb:
-    // :1317
-    remaining--;
-    if (remaining == 0) return pc_error(vedse);
-    port = (uint16_t)(port + 0x100);
-    goto checkloop_spb;
+    // :1293
+    for (;;) {
+        outb(vedse, port, 0xff);
+        port = (uint16_t)(port + 2);
+        value = inb(vedse, port);
+        port = (uint16_t)(port - 2);
+        value--;
+        if (value == 0) {
+            // :1307
+            port = (uint16_t)(port + 4);
+            value = inb(vedse, port);
+            uint8_t first = value;
+            port = (uint16_t)(port + 2);
+            value = inb(vedse, port);
+            port = (uint16_t)(port - 6);
+            value &= first;
+            value++;
+            if (value != 0) return set_port(vedse, port);
+        }
+        // :1317
+        remaining--;
+        if (remaining == 0) return pc_error(vedse);
+        port = (uint16_t)(port + 0x100);
+    }
 }
 
 // :1326
