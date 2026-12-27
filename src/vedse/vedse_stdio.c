@@ -60,15 +60,24 @@ static void vedse_stdio_putc(char c, void *user_data) {
     fflush(stdout);
 }
 
+// DOS INT 21h,9. The string is "$"-terminated as in the original, so a NUL byte
+// is not a terminator: the fixed-width fields (vname) print their NUL padding
+// to blank the tail of the previous name. The PC-98 console renders a NUL as a
+// blank cell, which a terminal ignores, so it is printed as a space, just as
+// the escape sequences above become their modern equivalents. A byte-wise "$"
+// test is safe for UTF-8, whose continuation bytes are never 0x24.
 static void vedse_stdio_print(const char *mes, void *user_data) {
     (void)user_data;
-    while (*mes != 0) {
+    while (*mes != '$') {
         const struct vedse_pc98_sequence *sequence = *mes == '\033' ? pc98_sequence(mes) : NULL;
-        if (sequence == NULL) {
-            fputc(*mes++, stdout);
-        } else {
+        if (sequence != NULL) {
             fputs(sequence->replacement, stdout);
             mes += strlen(sequence->sequence);
+        } else if (*mes == 0) {
+            fputc(' ', stdout);
+            mes++;
+        } else {
+            fputc(*mes++, stdout);
         }
     }
     fflush(stdout);

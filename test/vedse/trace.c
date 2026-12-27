@@ -229,12 +229,17 @@ static void escape_bytes(FILE *out, const char *bytes, size_t len, char quote) {
     }
 }
 
+// The editor's print path is $-terminated, as the original's DOS output is, so
+// a NUL byte is logged rather than ending the message: the fixed-width vname
+// field prints its NUL padding to blank the tail of the previous name.
 static void log_print(const char *mes) {
     if (!trace.print_open) {
         fputs("print \"", trace.log);
         trace.print_open = true;
     }
-    escape_bytes(trace.log, mes, strlen(mes), '"');
+    size_t len = 0;
+    while (mes[len] != '$') len++;
+    escape_bytes(trace.log, mes, len, '"');
 }
 
 static void log_putc(char c) {

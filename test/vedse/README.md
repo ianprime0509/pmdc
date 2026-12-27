@@ -150,9 +150,6 @@ and never installs a handler.
 Only these host differences are normalized:
 
 - The `5Fh` settle writes, as above.
-- NUL bytes. The original's fixed-width fields (`vname`) are printed with their
-  NUL padding; the translated `sys->print` takes a NUL-terminated string and
-  cannot carry it. The reference host drops NUL bytes from the console stream.
 - The DOS line-input echo. The translated terminal backend echoes each accepted
   character and CRLF; the reference host emits the same bytes, so the two
   agree, but the echo is a property of the backend rather than of the editor.

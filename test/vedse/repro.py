@@ -453,10 +453,7 @@ class Machine:
     def log_print(self, data: bytes) -> None:
         if not self.print_open:
             self.print_open = True
-        # The editor's fixed-width fields (vname) are printed with their NUL
-        # padding, but the translated sys->print interface is NUL-terminated
-        # and cannot carry it; drop it here so the two hosts agree.
-        self.print_pending += data.replace(b"\x00", b"")
+        self.print_pending += data
 
     def log_putc(self, value: int) -> None:
         self.flush_print()

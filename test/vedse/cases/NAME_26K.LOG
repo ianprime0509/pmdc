@@ -302,7 +302,7 @@ putc 'v'
 putc 'g'
 putc '\r'
 putc '\n'
-print "\e[>5h\e[37m\e[05;21HName : vg\e[47m\e[06;07H"
+print "\e[>5h\e[37m\e[05;21HName : vg\x00\x00\x00\x00\x00\e[47m\e[06;07H"
 putc '0'
 putc '0'
 putc '0'

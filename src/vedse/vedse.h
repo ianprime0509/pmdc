@@ -4,12 +4,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#ifdef __GNUC__
 // The standard C noreturn attribute is not a property of function types and
 // can't be used on function pointers, so we can't use it here.
-#ifdef __GNUC__
 #define PMDC_NORETURN __attribute__((noreturn))
+#define PMDC_NONSTRING __attribute__((nonstring))
 #else
 #define PMDC_NORETURN
+#define PMDC_NONSTRING
 #endif
 
 struct vedse;
@@ -29,7 +31,9 @@ struct vedse_sys {
     // DOS INT 21,2
     void (*putc)(char c, void *user_data);
     // DOS INT 21,9
-    // But mes is expected to be null-terminated, not $-terminated.
+    // As in the original, mes is $-terminated rather than null-terminated: a
+    // NUL byte is text to print, because the printed fixed-width fields (e.g.
+    // vname) carry NUL padding.
     void (*print)(const char *mes, void *user_data);
     // DOS INT 21,A
     // Buffered line input. On entry buffer[0] holds the maximum number of
@@ -116,7 +120,10 @@ struct vedse_param {
     uint8_t max;
     int8_t rot;
     uint8_t opnadr;
-    char locate[9];
+    // The original's 9 bytes hold the escape sequence and its "$" terminator,
+    // with no room for a NUL, so the array is nonstring: a string literal
+    // initializer drops its implicit terminator.
+    char locate[9] PMDC_NONSTRING;
 };
 
 // struct vedse contains the global state of the VEDSE process. The original
@@ -163,10 +170,12 @@ struct vedse {
     struct vedse_sound sound_buffer[20];
 
     // :1577
-    // The note name shown at the key push position. Printed after keypush_mes.
+    // The note name shown at the key push position, printed after keypush_mes.
+    // The trailing '$' terminates the string, as in the original.
     char keypush_dat[3];
     // :1582
-    // The voice name. Printed after vname_mes.
+    // The voice name, printed after vname_mes. The trailing '$' terminates the
+    // string; the 7 bytes before it are printed as-is, NUL padding included.
     char vname[8];
 
     // :1594
