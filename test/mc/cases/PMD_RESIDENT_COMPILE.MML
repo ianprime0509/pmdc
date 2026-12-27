@@ -1,0 +1,9 @@
+; Output: PMD_RESIDENT_COMPILE.M
+; PMD: resident
+; PMDMML.MAN §2-5
+
+#Title PMD_RESIDENT_COMPILE
+#Option /v
+
+; With PMD resident, the compiler starts from the resident voice data.
+A @1 v12 l4 c d e

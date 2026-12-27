@@ -1,0 +1,16 @@
+tondat
+mstop
+musdat
+musname
+ppz8 load 0 0 TEST.PVI 0
+pps mem 32768
+pcm
+drvchk 1
+workadr
+workadr
+workadr
+workadr
+workadr
+workadr
+workadr
+mstart

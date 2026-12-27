@@ -1,0 +1,10 @@
+; Output: PCM_NO_BOARD.M
+; PMD: resident
+; Board: pmd
+; PMDMML.MAN §2-2
+
+#Title PCM_NO_BOARD
+#Option /p
+#PCMFile MISSING.PCM
+
+A @1 v12 l4 c

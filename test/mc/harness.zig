@@ -141,6 +141,26 @@ const Runner = struct {
         else
             try std.fmt.allocPrint(arena, "{s}/{s}", .{ @tagName(command), mml_path });
         if (!checkCase(headers.command, command, mml_path, display_path, results)) return;
+        var board: []const u8 = "pmdb2";
+        if (headers.pmd) |value| {
+            if (std.mem.eql(u8, value, "resident")) {
+                if (headers.board) |board_name| board = board_name;
+            } else if (isBoardName(value)) {
+                board = value;
+            } else {
+                return results.fail(display_path, "unknown '; PMD: {s}' header", .{value});
+            }
+        } else if (headers.board != null) {
+            return results.fail(display_path, "'; Board:' requires '; PMD: resident'", .{});
+        }
+        if (!isBoardName(board)) {
+            return results.fail(display_path, "unknown board '{s}'", .{board});
+        }
+        for (headers.drivers) |driver| {
+            if (!isDriverName(driver)) {
+                return results.fail(display_path, "unknown driver '{s}'", .{driver});
+            }
+        }
 
         try run_dir.writeFile(io, .{
             .sub_path = mml_path,
@@ -163,13 +183,24 @@ const Runner = struct {
         if (headers.exit_status == 0 and headers.outputs.len == 0 and command != .mch) {
             return results.fail(display_path, "missing output file comment", .{});
         }
-        const console_path = try std.fmt.allocPrint(arena, "{s}.OUT", .{std.fs.path.stem(mml_path)});
+        const stem = std.fs.path.stem(mml_path);
+        const console_path = try std.fmt.allocPrint(arena, "{s}.OUT", .{stem});
+        const log_path = try std.fmt.allocPrint(arena, "{s}.LOG", .{stem});
 
         const console_data = try test_dir.readFileAlloc(io, console_path, gpa, data_limit);
         defer gpa.free(console_data);
 
         var argv: std.ArrayList([]const u8) = .empty;
         try argv.append(arena, runner.exePath(command));
+        try argv.append(arena, "--log");
+        try argv.append(arena, log_path);
+        if (headers.pmd != null) try argv.append(arena, "--pmd-resident");
+        for (headers.drivers) |driver| {
+            try argv.append(arena, "--driver");
+            try argv.append(arena, driver);
+        }
+        try argv.append(arena, "--board");
+        try argv.append(arena, board);
         var command_line_args = std.mem.tokenizeScalar(u8, headers.options orelse mml_path, ' ');
         while (command_line_args.next()) |arg| try argv.append(arena, arg);
 
@@ -220,6 +251,17 @@ const Runner = struct {
             hexDump(process_output.stdout);
             return results.fail(display_path, "console output does not match", .{});
         }
+        const expected_log = try readOptional(io, test_dir, log_path, arena, data_limit);
+        const actual_log = try readOptional(io, run_dir, log_path, arena, data_limit);
+        if (!std.mem.eql(u8, expected_log, actual_log)) {
+            std.debug.print("expected log {s}:\n{s}\nactual log {s}:\n{s}\n", .{
+                log_path,
+                expected_log,
+                log_path,
+                actual_log,
+            });
+            return results.fail(display_path, "resident trace log does not match", .{});
+        }
         results.pass(display_path);
     }
 };
@@ -241,7 +283,30 @@ const Headers = struct {
     /// The status the compiler is expected to exit with. Cases for successful
     /// compilations leave it at zero and need not name it.
     exit_status: u8 = 0,
+    /// The value of the `; PMD:` header. `resident` installs the trace host's
+    /// fake resident PMD; otherwise the compiler sees no PMD. A board name is
+    /// accepted as shorthand for a resident PMD of that board.
+    pmd: ?[]const u8 = null,
+    /// The board the fake resident PMD reports, from `; Board:`. Defaults to
+    /// PMDB2 when the header is omitted.
+    board: ?[]const u8 = null,
+    /// Resident external drivers, from `; Drivers:`.
+    drivers: []const []const u8 = &.{},
 };
+
+fn isBoardName(name: []const u8) bool {
+    inline for (.{ "pmd", "pmdb2", "pmd86", "pmdppz", "pmdppze" }) |board| {
+        if (std.mem.eql(u8, name, board)) return true;
+    }
+    return false;
+}
+
+fn isDriverName(name: []const u8) bool {
+    inline for (.{ "pps", "ppz8", "p86" }) |driver| {
+        if (std.mem.eql(u8, name, driver)) return true;
+    }
+    return false;
+}
 
 /// Checks that a case is in the directory for the command it names, with the
 /// input extension that command takes. Returns false once the case has been
@@ -288,6 +353,9 @@ fn parseHeaders(arena: Allocator, mml: []const u8) !Headers {
     const options_prefix = "; Options: ";
     const command_prefix = "; Command: ";
     const exit_status_prefix = "; Exit status: ";
+    const pmd_prefix = "; PMD: ";
+    const board_prefix = "; Board: ";
+    const drivers_prefix = "; Drivers: ";
 
     var headers: Headers = .{};
     var mml_lines = std.mem.splitSequence(u8, mml, "\r\n");
@@ -304,9 +372,29 @@ fn parseHeaders(arena: Allocator, mml: []const u8) !Headers {
         } else if (std.mem.startsWith(u8, line, exit_status_prefix)) {
             const text = std.mem.trim(u8, line[exit_status_prefix.len..], " ");
             headers.exit_status = try std.fmt.parseInt(u8, text, 10);
+        } else if (std.mem.startsWith(u8, line, pmd_prefix)) {
+            headers.pmd = std.mem.trim(u8, line[pmd_prefix.len..], " ");
+        } else if (std.mem.startsWith(u8, line, board_prefix)) {
+            headers.board = std.mem.trim(u8, line[board_prefix.len..], " ");
+        } else if (std.mem.startsWith(u8, line, drivers_prefix)) {
+            headers.drivers = try splitDrivers(arena, line[drivers_prefix.len..]);
         }
     }
     return headers;
+}
+
+/// Reads a golden or trace output file, treating a missing file as empty.
+fn readOptional(
+    io: Io,
+    dir: Io.Dir,
+    sub_path: []const u8,
+    arena: Allocator,
+    limit: Io.Limit,
+) ![]const u8 {
+    return dir.readFileAlloc(io, sub_path, arena, limit) catch |err| switch (err) {
+        error.FileNotFound => try arena.dupe(u8, ""),
+        else => |other_err| return other_err,
+    };
 }
 
 fn splitList(arena: Allocator, text: []const u8) ![]const []const u8 {
@@ -314,6 +402,15 @@ fn splitList(arena: Allocator, text: []const u8) ![]const []const u8 {
     var parts = std.mem.splitScalar(u8, text, ',');
     while (parts.next()) |part| {
         try items.append(arena, std.mem.trim(u8, part, " "));
+    }
+    return items.items;
+}
+
+fn splitDrivers(arena: Allocator, text: []const u8) ![]const []const u8 {
+    var items: std.ArrayList([]const u8) = .empty;
+    var parts = std.mem.tokenizeAny(u8, text, " ,");
+    while (parts.next()) |part| {
+        try items.append(arena, part);
     }
     return items.items;
 }

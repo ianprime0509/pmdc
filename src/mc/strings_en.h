@@ -120,6 +120,40 @@ static const char titmes[] =
 // :8199
 static const char finmes[] = "Compilation completed.\n";
 
+// :8200
+static const char mes_crlf[] = "\n";
+static const char mes_title[] =
+    "\nStarting playback.\n"
+    "\n"
+    "Title    : ";
+static const char mes_composer[] = "Composer : ";
+static const char mes_arranger[] = "Arranger : ";
+static const char mes_memo[] = "         : ";
+static const char mes_ppzfile[] = "PPZFile  : ";
+static const char mes_ppsfile[] = "PPSFile  : ";
+static const char mes_pcmfile[] = "PCMFile  : ";
+
+// PCMLOAD.INC:1451
+static const char allload_mes[] = "Defining PCM data. Please wait.\n";
+static const char exit1_mes[] = "This environment cannot define PCM.\n";
+static const char exit1p_mes[] = "PPSDRV is not resident.\n";
+static const char exit2_mes[] = "PCMFile not found.\n";
+static const char exit2p_mes[] = "PPSFile not found.\n";
+static const char exit3_mes[] = "PCMFile format is incorrect.\n";
+static const char exit3p_mes[] = "Insufficient capacity reserved by PPSDRV.\n";
+static const char exit4_mes[] = "PCMData matches, so it was not loaded.\n";
+static const char exit4pp_mes[] = "Insufficient capacity reserved by P86DRV.\n";
+static const char exit5_mes[] = "PCMFile cannot be read.\n";
+static const char exit5p_mes[] = "PPSFile cannot be read.\n";
+static const char exit6_mes[] = "PCM memory is being accessed by another application.\n";
+static const char exit1z_mes[] = "PCMFile not found.\n";
+static const char exit2z_mes[] = "PCMFile data format is incorrect.\n";
+static const char exit3z_mes[] = "Insufficient memory reserved.\n";
+static const char exit4z_mes[] = "EMS handle cannot be mapped.\n";
+static const char exit5z_mes[] = "PPZ8 is not resident.\n";
+static const char ppzbank_mes[] = "PPZ8(";
+static const char ppzbank_end[] = "):";
+
 // LC.INC:586
 static const char loop_mes[] = "\t/ Loop : ";
 static const char loop_mes2[] = "\t/ Found Infinite Local Loop!\n";

@@ -1,0 +1,12 @@
+; Output: PCM_PPZE_LOAD.M
+; PMD: resident
+; Board: pmdppze
+; Drivers: ppz8
+; Extra input: ext/TEST.PVI
+; PMDMML.MAN §2-2
+
+#Title PCM_PPZE_LOAD
+#Option /p
+#PCMFile TEST.PVI
+
+A @1 v12 l4 c

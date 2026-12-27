@@ -1,6 +1,7 @@
 #ifndef PMDC_MC_H
 #define PMDC_MC_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 // The standard C noreturn attribute is not a property of function types and
@@ -49,6 +50,15 @@ struct mc_sys {
     char *(*getenv)(const char *name, void *user_data);
 };
 
+// The vtable for hardware interaction functions.
+struct mc_hw {
+    // Raw port I/O. PCMLOAD.INC uses the second FM chip's address and data
+    // ports (taken from PMD's open_work fm2_port1/2), plus the master mask
+    // port to temporarily block FM interrupts during ADPCM transfers.
+    uint8_t (*inb)(uint16_t port, void *user_data);
+    void (*outb)(uint16_t port, uint8_t v, void *user_data);
+};
+
 // A command definition within comtbl (:3493).
 struct mc_com {
     // The command letter.
@@ -88,6 +98,126 @@ struct mc_hs3 {
     // The name of the macro. If the name is fewer than 30 characters, there
     // will be a NUL indicating the end of the name.
     char name[30];
+};
+
+// A PPSDRV (INT 64h) PCM data area.
+struct mc_pps_buffer {
+    // The data area base.
+    uint8_t *data;
+    // The capacity of the area in bytes.
+    uint16_t size;
+};
+
+// The vtable for PPSDRV resident functionality (INT 64h).
+//
+// PPSDRV is an external resident program; this project does not implement it.
+// A NULL mc->pps means PPSDRV is unavailable.
+struct mc_drv_pps {
+    // INT 64h, AH=04h: returns the PPS data area and its capacity.
+    struct mc_pps_buffer (*get_buffer)(void *user_data);
+};
+
+// PPZ8 file load result codes (PCMLOAD.INC:26-31).
+enum mc_ppz8_load_result {
+    MC_PPZ8_LOAD_OK = 0,
+    // File could not be read.
+    MC_PPZ8_LOAD_READ_ERROR = 1,
+    // Data format is wrong.
+    MC_PPZ8_LOAD_BAD_FORMAT = 2,
+    // Memory could not be allocated.
+    MC_PPZ8_LOAD_NO_MEMORY = 3,
+    // EMS handle could not be mapped.
+    MC_PPZ8_LOAD_EMS_ERROR = 4,
+    // PPZ8 is not resident.
+    MC_PPZ8_LOAD_NOT_RESIDENT = 5,
+};
+
+// The vtable for PPZ8 resident functionality (INT 7Fh).
+//
+// PPZ8 is an external resident program; this project does not implement it.
+// A NULL mc->ppz8 means PPZ8 is unavailable.
+struct mc_drv_ppz8 {
+    // INT 7Fh, AH=03h, CH=format (0=PVI, 1=PZI), CL=bank, DX=filename.
+    // Returns 0 on success or an error code in AL.
+    uint8_t (*load)(uint8_t format, uint8_t bank, const char *filename, void *user_data);
+};
+
+// The vtable for P86DRV resident functionality (INT 65h).
+//
+// P86DRV is an external resident program; this project does not implement it.
+// A NULL mc->p86 means P86DRV is unavailable.
+struct mc_drv_p86 {
+    // INT 65h, AH=FEh: returns nonzero when the driver is in use.
+    uint8_t (*is_busy)(void *user_data);
+    // INT 65h, AH=FFh: returns the driver version.
+    uint8_t (*get_version)(void *user_data);
+    // INT 65h, AH=06h, DX=filename: reads a PCM file. Returns 0 on success or
+    // the driver's error code (PCMLOAD.INC:724-735).
+    uint8_t (*read_file)(const char *filename, void *user_data);
+};
+
+// A YM2608 ADPCM voice table entry (PCMLOAD.INC:233-235): start and stop
+// offsets relative to the start of the PCM data area.
+struct mc_pmd_pcm_voice {
+    uint16_t start;
+    uint16_t stop;
+};
+
+// The PMD resident PCM ADPCM work area (PCMLOAD.INC:230-236, PMD.ASM:8353).
+struct mc_pmd_pcm {
+    // The next free start address.
+    uint16_t pcmends;
+    struct mc_pmd_pcm_voice pcmadrs[256];
+    // The loaded PCM file name.
+    char pcmfilename[128];
+};
+
+// The PMD resident open_work fields and part data needed by PCMLOAD.INC.
+struct mc_pmd_work {
+    // open_work: FM2 port 1.
+    uint16_t fm2_port1;
+    // open_work: FM2 port 2.
+    uint16_t fm2_port2;
+    // open_work:ESC/GRPH key check flag.
+    uint8_t key_check;
+    // open_work:PCM effect playing flag.
+    uint8_t pcmflag;
+    // open_work:Playing PCM effect number.
+    uint8_t pcm_effec_num;
+    // open_work:ADPCM use permission flag (0 permits use).
+    uint8_t pcm_gs_flag;
+    // open_work:FM address/data wait loop count.
+    uint16_t wait_clock;
+    // open_work:PCM setting in progress flag.
+    uint8_t pcm_access;
+    // open_work:ADPCM definition speed.
+    uint8_t adpcm_wait;
+    // Whether PMD was built for the 88VA (the original checks "VA" at DS:84h).
+    bool va;
+    // The partmask field of the part at part_data_table[12] (offset 18h).
+    uint8_t *partmask;
+};
+
+// The vtable for PMD resident functionality (INT 60h).
+struct mc_pmd {
+    // INT 60h, AH=00h: starts playback.
+    bool (*mstart_f)(void *user_data);
+    // INT 60h, AH=01h: stops playback.
+    bool (*mstop_f)(void *user_data);
+    // INT 60h, AH=06h: returns the module data area.
+    uint8_t *(*get_musdat_adr)(void *user_data);
+    // INT 60h, AH=07h: returns the voice data area.
+    uint8_t *(*get_tondat_adr)(void *user_data);
+    // INT 60h, AH=09h: returns the board type.
+    uint8_t (*get_board)(void *user_data);
+    // INT 60h, AH=0Eh: returns the PCM work area.
+    struct mc_pmd_pcm *(*get_pcm_adr)(void *user_data);
+    // INT 60h, AH=10h: returns the work area.
+    struct mc_pmd_work *(*get_workadr)(void *user_data);
+    // INT 60h, AH=1Ch: fast-forwards to the given bar.
+    uint8_t (*ff_music)(uint16_t bar, void *user_data);
+    // INT 60h, AH=21h: returns the module file name buffer.
+    char *(*get_mus_name)(void *user_data);
 };
 
 // struct mc contains the global state of the MC process. The original
@@ -419,6 +549,28 @@ struct mc {
     // needed in this translation, since we don't overwrite the values of the
     // original fields to 0 during compilation. See the note on cmloop in mc.c.
 
+    // PCMLOAD.INC:1478
+    uint8_t retry_flag;
+    uint8_t key_check_push;
+    uint16_t wait_clock;
+    uint8_t adpcm_wait;
+    uint16_t mmask_port;
+    uint8_t mmask_push;
+    char filename_buf[128];
+    // The segment fields are omitted; pointers are used instead.
+    char *filename_ofs;
+    char *filename_ofs2;
+    uint8_t *pcmdata_ofs;
+    uint8_t pcmdata_size_s;
+    uint16_t pcmdata_size;
+    uint8_t *pcmwork_ofs;
+    uint16_t port46;
+    uint16_t port47;
+    uint16_t pcmstop;
+    uint16_t pcmstart;
+    uint16_t fhand2;
+    uint8_t ppz_bank;
+
     // The si and di x86 registers are used heavily for input and output logic
     // in the original assembly implementation, and they are replicated here as
     // part of the global state of the program. Not all uses of si and di in the
@@ -442,6 +594,13 @@ struct mc {
     };
 
     const struct mc_sys *sys;
+    const struct mc_hw *hw;
+    // Checks for PMD resident (e.g. :384) check whether this is non-null.
+    const struct mc_pmd *pmd;
+    // A NULL pps, ppz8, or p86 means that resident driver is unavailable.
+    const struct mc_drv_pps *pps;
+    const struct mc_drv_ppz8 *ppz8;
+    const struct mc_drv_p86 *p86;
     void *user_data;
 };
 

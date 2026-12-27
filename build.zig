@@ -183,10 +183,19 @@ pub fn build(b: *std.Build) void {
         .root_module = mc_test_harness_mod,
     });
 
+    const mc_trace_exe = addMcTrace(b, "mc-trace", target, optimize, lang_num);
+    b.installArtifact(mc_trace_exe);
+    const mch_trace_exe = addMcTrace(b, "mch-trace", target, optimize, lang_num);
+    mch_trace_exe.root_module.addCMacro("hyouka", "1");
+    b.installArtifact(mch_trace_exe);
+    const efc_trace_exe = addMcTrace(b, "efc-trace", target, optimize, lang_num);
+    efc_trace_exe.root_module.addCMacro("efc", "1");
+    b.installArtifact(efc_trace_exe);
+
     const mc_test_run = b.addRunArtifact(mc_test_harness_exe);
-    mc_test_run.addFileArg(mc_exe.getEmittedBin());
-    mc_test_run.addFileArg(mch_exe.getEmittedBin());
-    mc_test_run.addFileArg(efc_exe.getEmittedBin());
+    mc_test_run.addFileArg(mc_trace_exe.getEmittedBin());
+    mc_test_run.addFileArg(mch_trace_exe.getEmittedBin());
+    mc_test_run.addFileArg(efc_trace_exe.getEmittedBin());
     mc_test_run.addDirectoryArg(b.path("test/mc/cases"));
     mc_test_run.addCheck(.{ .expect_term = .{ .exited = 0 } });
     // This ensures the tests are always re-run, even if test cases are changed.
@@ -220,6 +229,40 @@ fn addMc(
             "mc_main.c",
             "mc_stdio.c",
         },
+        .flags = cflags,
+    });
+
+    return b.addExecutable(.{
+        .name = name,
+        .root_module = mod,
+    });
+}
+
+fn addMcTrace(
+    b: *std.Build,
+    name: []const u8,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+    lang_num: u16,
+) *std.Build.Step.Compile {
+    const mod = b.createModule(.{
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    mod.addCMacro("lang", b.fmt("{}", .{lang_num}));
+    mod.addIncludePath(b.path("src/mc"));
+    mod.addCSourceFiles(.{
+        .root = b.path("src/mc"),
+        .files = &.{
+            "mc.c",
+            "mc_stdio.c",
+        },
+        .flags = cflags,
+    });
+    mod.addCSourceFiles(.{
+        .root = b.path("test/mc"),
+        .files = &.{"trace.c"},
         .flags = cflags,
     });
 

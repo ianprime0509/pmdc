@@ -1,0 +1,13 @@
+; Output: PCM_DRIVERS_ALL.M
+; PMD: resident
+; Drivers: pps ppz8 p86
+; Extra input: ext/TEST.PPS, ext/TEST.PVI, ext/TEST.PPC
+; PMDMML.MAN §2-2, §2-3
+
+#Title PCM_DRIVERS_ALL
+#Option /p
+#PPZFile TEST.PVI
+#PPSFile TEST.PPS
+#PCMFile TEST.PPC
+
+A @1 v12 l4 c
