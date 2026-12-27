@@ -4,4 +4,6 @@
 
 main BANK.FF
 key-press help
+; the help key swaps the panels back again
+key-press help
 key-press esc

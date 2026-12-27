@@ -1,0 +1,7 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+; the editor adds .FF to a name given without an extension
+main BANK
+key-press esc

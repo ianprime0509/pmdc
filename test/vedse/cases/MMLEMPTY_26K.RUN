@@ -1,0 +1,7 @@
+; Board: 26K
+; Chip: YM2203
+
+; no bank exists, so the MML save of every voice finds an empty one
+main NEW.FF
+key-press f9
+key-press esc

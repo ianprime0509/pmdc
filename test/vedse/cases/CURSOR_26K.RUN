@@ -1,0 +1,29 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+; the cursor starts on the voice number, which is the first entry
+key-press up
+key-press left
+key-press down
+; left from able_up lands on an empty entry, which the main loop replaces with
+; fbl
+key-press left
+key-press down
+key-press down
+key-press down
+key-press down
+; the cursor is past able_dw, so down does not move it
+key-press down
+key-press right
+key-press right
+key-press right
+key-press right
+key-press right
+key-press right
+key-press right
+key-press right
+; the cursor is on able_rg, the last entry, so right does not move it
+key-press right
+key-press esc

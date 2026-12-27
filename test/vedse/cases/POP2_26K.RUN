@@ -1,0 +1,12 @@
+; Board: 26K
+; Chip: YM2203
+; Files: fixtures/BANK.FF
+
+main BANK.FF
+; change alg from the bank's own value, then return the voice to the bank
+; loaded at startup
+key-press right
+key-press 3
+key-press cr
+key-press f4
+key-press esc

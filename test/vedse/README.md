@@ -50,6 +50,8 @@ A `;` starts a comment. Comment lines at the top of the file are headers:
 - `Reads: on` records `inb` events on both hosts for diagnosis. No checked-in
   case uses it; reads are otherwise not part of a golden.
 
+A `;` line after the headers is an ordinary comment and is ignored.
+
 Every other line is one action:
 
 | Action | Effect |
@@ -167,15 +169,23 @@ drawing and Japanese text compare equal. The `.LOG` is UTF-8.
 | `NEW_86B` | 86B install probe (OPNA ID, register FFh, OPNA off/on), screen |
 | `NONE` | no board: every candidate probe answers absent, the editor runs without a chip |
 | `LOAD_26K` | an FF bank loaded from a fixture and written back, with the trailing zero run compressed |
+| `NOEXT_26K` | the same through a command line that names the bank without its `.FF` |
 | `NOTE_26K` | a music key: fnum/keyon registers, the hold loop, and keyoff |
 | `NOTE_86B` | the same on the 86B board, whose first chip is at 188h |
 | `NUMBER_26K` | the numeric input: a digit and `cr` through the DOS line input |
+| `EMPTYIN_26K` | the numeric input left empty, which is rejected and changes nothing |
 | `NAME_26K` | `f6` renames a voice through the line input and reprints the name |
-| `MML_26K` | `f7` writes one voice to an MML file |
-| `MMLALL_26K` | `f9` writes every voice to one MML file |
+| `MML_26K` | `f7` writes one voice to an MML file, with the SEG column |
+| `MML_NOSEG_26K` | `f8` writes one voice without it |
+| `MMLALL_26K` | `f9` writes every voice to one MML file, with the SEG column |
+| `MMLALL_NOSEG_26K` | `f10` writes every voice without it |
+| `MMLEMPTY_26K` | `f9` on a bank that does not exist: the save finds nothing and leaves its file open |
 | `EDIT_26K` | cursor movement and the push/exchange/pop/pop-2 (`f1`-`f4`) buffers |
+| `PARAM_26K` | value input into a parameter: its maximum, the bit rotations, the SSG-EG parameter, and the bank they save to |
+| `POP2_26K` | `f4` returning an edited voice to the bank loaded at startup |
+| `CURSOR_26K` | the cursor's row and column limits and the empty entries it skips |
 | `OCT_26K` | `ins`/`del` octave changes and `rollup`/`rolldown` value steps |
-| `HELP_26K` | the `help` key swaps the notice panel for the algorithm table |
+| `HELP_26K` | the `help` key swapping the notice panel for the algorithm table and back |
 | `Q_26K` | `q` exits without saving, so no FF file is written |
 
 `cases/fixtures/BANK.FF` is a three-voice bank (96 bytes) taken from
@@ -190,8 +200,12 @@ save.
   the keyon/keyoff registers but not the length of the hold.
 - A held music key cannot be released later than the next `key-press`; the
   hold loop only runs its full length when the release precedes the next key.
-- The all-voices MML save's open-file path is only reached with an empty bank,
-  and produces no `mml` event on either host.
+- The editor's disk-error path has no case: the reference host's fake DOS
+  creates any file it is asked for, so a create can never fail.
+- Only `vedse.c` runs under the traces. The terminal, stdio, and YMFM
+  backends (`vedse_terminal`, `vedse_stdio`, `vedse_ymfm`) supply the host
+  system and hardware vtables that the trace host replaces, so nothing covers
+  them.
 
 To add a case: write `NAME.RUN` (plus any fixture) in `cases/`, regenerate the
 goldens with `repro.py`, and run `zig build test-vedse-traces`. Do not
