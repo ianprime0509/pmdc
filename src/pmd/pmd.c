@@ -1294,8 +1294,8 @@ static enum pmd_cmd_result rhyvs(struct pmd *pmd, struct pmd_qq *part, uint8_t *
 static uint8_t *rdat_adr(struct pmd *pmd, uint8_t index);
 #endif
 #if board2
-// :4064
-static void rhyvs_write(struct pmd *pmd, uint8_t cmd, uint8_t volume);
+// :4072
+static void rhyvs_write(struct pmd *pmd, uint8_t cmd, uint8_t value, uint8_t mask);
 #endif
 // :4097
 static enum pmd_cmd_result rhyvs_sft(struct pmd *pmd, struct pmd_qq *part, uint8_t **src);
@@ -6858,7 +6858,7 @@ static enum pmd_cmd_result rhyvs(struct pmd *pmd, struct pmd_qq *part, uint8_t *
 #if board2
     uint8_t cmd = lodsb(src);
     uint8_t volume = (uint8_t)(0x1f & cmd);
-    rhyvs_write(pmd, cmd, volume);
+    rhyvs_write(pmd, cmd, volume, 0xc0);
 #else
     (*src)++;
     (void)pmd;
@@ -6875,14 +6875,16 @@ static uint8_t *rdat_adr(struct pmd *pmd, uint8_t index) {
     return (uint8_t *)&pmd->rshot_dat + index;
 }
 
-// :4064
-static void rhyvs_write(struct pmd *pmd, uint8_t cmd, uint8_t volume) {
+// :4072
+// Shared by rhyvs and rpnset, which set cl to the bits of the old value to
+// keep: rhyvs keeps the pan bits, rpnset keeps the volume bits.
+static void rhyvs_write(struct pmd *pmd, uint8_t cmd, uint8_t value, uint8_t mask) {
     uint8_t index = (uint8_t)((cmd >> 5) & 7);
     uint8_t reg = (uint8_t)(0x17 + index);
     uint8_t *rdat = rdat_adr(pmd, index);
-    volume = (uint8_t)(volume | (*rdat & 0xc0));
-    *rdat = volume;
-    opnset44(pmd, (uint16_t)((reg << 8) | volume));
+    value = (uint8_t)(value | (*rdat & mask));
+    *rdat = value;
+    opnset44(pmd, (uint16_t)((reg << 8) | value));
 }
 #endif
 
@@ -6914,7 +6916,7 @@ static enum pmd_cmd_result rpnset(struct pmd *pmd, struct pmd_qq *part, uint8_t 
     uint8_t cmd = lodsb(src);
     uint8_t pan = (uint8_t)(cmd & 3);
     pan = (uint8_t)(((pan >> 2) | (pan << 6)) & 0xff); // ror al,2
-    rhyvs_write(pmd, cmd, pan);
+    rhyvs_write(pmd, cmd, pan, 0x1f);
 #else
     (*src)++;
     (void)pmd;

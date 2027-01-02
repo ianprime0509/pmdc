@@ -355,7 +355,7 @@ install, the INT 60h probes, a playback, and the module-loaded control trace.
 | --- | --- | --- |
 | `pmd` | 26K, 86B, none | `INSTALL_NONE`, `INSTALL_26K`, `INSTALL_86B`, `TIMER_26K`, `API_26K`, `API_NONE`, `DATA_26K`, `PPS_26K`, `PPS_OFF_26K`, `PDR_26K`, `VOICE_26K`, `EFC_26K`, `SSGEFC_26K`, `ENV1_26K`, `ENV1EX_26K`, `ENV2_26K`, `ENV2EX_26K`, `ENVHDR_26K`, `ENV1SLOW_26K`, `ENV1Z_26K`, `ENV2Z_26K`, `LFO_WAVE_26K`, `LFO_SWITCH_26K`, `LFO_DELAY_26K`, `LFO_SLOT_26K`, `LFO_SPEED_26K`, `LFO_TIMER_26K`, `LFO_EDGE_26K`, `LFO_DEPTH_26K`, `LFO_SSG_26K`, `PLAY_SAMPLE`, `PLAY_SAMPLE2`, `PLAY_SSGEG`, `PLAY_86B`, `PLAY_END`, `PLAY_TIMING`, `PLAY_FADE_26K`, `PLAY_FF_26K`, `PLAY_VOLDOWN_26K`, `PLAY_CONTROL`, `USAGE_NONE`, `OPTIONS_26K`, `OPTIONS_RESIDENT_NONE`, `OPTIONS_PRECEDENCE_NONE`, `OPTIONS_ENV_NONE`, `OPTIONS_ERR_M_NONE`, `OPTIONS_ERR_M29_NONE`, `OPTIONS_ERR_V255_NONE`, `OPTIONS_ERR_M255_NONE`, `OPTIONS_MAX_NONE`, `OPTIONS_ENV_OVERSIZE_NONE`, `OPTIONS_ENV_MAX_NONE`, `OPTIONS_PPS_NONE`, `OPTIONS_ERR_TOTAL_NONE`, `OPTIONS_ERR_R_NONE`, `OPTIONS_ERR_PORT_NONE`, `OPTIONS_ERR_HZ_NONE`, `OPTIONS_ERR_WAIT_NONE`, `OPTIONS_ERR_ADPCM_NONE`, `OPTIONS_PORT_86B`, `CHANGE_NONE`, `CHANGE_RESET_26K`, `PAN_26K`, `PORTAMENTO_26K`, `VOLUME_26K`, `VOLUME_DOWN_26K`, `DETUNE_26K`, `TEMPO_26K`, `TONE_26K`, `TRANSPOSE_26K`, `HEADER_EXTEND_26K`, `FM3_EXTEND_26K`, `KEYON_DELAY_26K`, `LFO_HARDWARE_26K`, `GATE_TIME_26K`, `PSEUDO_ECHO_26K`, `ARPEGGIO_26K`, `LOOP_26K`, `SKIP_26K`, `ENVELOPE_26K`, `LFO_26K`, `DRIVER_CONTROL_26K`, `NOTE_LENGTH_26K`, `TONE_NOISE_26K`, `API_CALLBACKS_26K`, `CHANGE_CALLBACK_26K` |
 | `pmd86` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `API_86B`, `ENV1_86B`, `LFO_PCM86_86B`, `PLAY_SAMPLE`, `PLAY_CONTROL`, `ENVPCM_86B`, `PCM86_86B`, `PCM86_S_86B`, `PCM86_HZ_86B`, `PCM86_HZ4_86B`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PCM_EFFECT_86B` |
-| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_ADPCM_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PCM_EFFECT_86B` |
+| `pmdb2` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `ADPCM_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_ADPCM_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B`, `RHYTHM_PAN_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PCM_EFFECT_86B` |
 | `pmdppz` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_RESET_86B`, `PPZ_PLAY_86B`, `ADPCM_PLAY_86B`, `RHYTHM_86B`, `API_86B`, `ENV1_86B`, `LFO_PPZ_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PPZ_COMMANDS_86B` |
 | `pmdppze` | 86B, none | `INSTALL_NONE`, `INSTALL_86B`, `PPZ_86B`, `PPZ_PLAY_86B`, `API_86B`, `ENV1_86B`, `PLAY_SAMPLE`, `ENVPCM_86B`, `ENVPCM_TONE_86B`, `ENVPPZ_86B`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_86B`, `VOLUME_86B`, `PORTAMENTO_86B`, `TONE_86B`, `DRIVER_CONTROL_86B`, `PPZ_COMMANDS_86B` |
 | `pmdva` | VA, none | `INSTALL_NONE`, `INSTALL_VA`, `ADPCM_PLAY_VA`, `RHYTHM_VA`, `API_VA`, `ENV1_VA`, `PLAY_SAMPLE`, `ENVPCM_VA`, `PLAY_CONTROL`, `OPTIONS_RESIDENT_NONE`, `CHANGE_NONE`, `CHANGE_RESET`, `PAN_VA`, `VOLUME_VA`, `PORTAMENTO_VA` |
@@ -464,6 +464,7 @@ The board2 variants add their own driver-specific cases:
 | `LFO_PPZ_86B` | the PPZ8 extension part's software LFO: the same LFO parameters reach `ppz8 tone` and `ppz8 volume`, including the asynchronous switch forms |
 | `LFO_PCM86_86B` | `PCMDRV86.ASM`'s LFO path: pitch LFO is ignored (§9-3's note 2) while the volume LFO reaches the PCM86 volume port through the sync, async, and both-target switches |
 | `PLAY_RHYTHM_86B`, `PLAY_RHYTHM_N_86B` | `RHYTHM.M`'s FM rhythm commands: the second chip's rhythm register writes, and their absence under `/N` (the SSG drum path is unchanged) |
+| `RHYTHM_PAN_86B` | `RHYTHM_PAN.M`'s rhythm volume (`\v?`) and pan (`\p?`) commands: both update a register byte through the shared `rs002` code, so each keeps the other's bits |
 
 Every directory's `CHANGE_NONE` and `OPTIONS_RESIDENT_NONE` run the same script
 on its own build, so the status text they print covers that variant's
@@ -508,7 +509,9 @@ with part J; `ENVPCM_TONE.M` is its detuned variant, and `ENVPPZ.M` uses
 PPZ8 extension parts. `PPZEXT.M` also uses PPZ8 extension voices,
 `PDR.M` drives the rhythm part's `*` command, `RHYTHM.M` (from
 `test/mc/cases/RHYTHM.MML`) keys the FM rhythm instruments through `\br` and
-friends, and `PCM86.M` has a PCM86 part. `SHORT.M` is a module short enough to
+friends, `RHYTHM_PAN.M` (from `test/mc/cases/RHYTHM_PAN.MML`, added with the
+trace suite) interleaves the rhythm instruments' volume and pan commands, and
+`PCM86.M` has a PCM86 part. `SHORT.M` is a module short enough to
 reach the end of the music inside `PLAY_END`'s tick bound; `SAMPLE.M` and
 `SAMPLE2.M` run for thousands of ticks, which would make that golden an order
 of magnitude larger. `VOICE.FF` is an external voice bank and `EFFECT.EFC` is

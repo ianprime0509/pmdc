@@ -1,0 +1,10 @@
+; Output: RHYTHM_PAN.M
+; PMDMML.MAN §14-3, §14-4
+
+#Title RHYTHM_PAN
+#Option /v
+
+; Rhythm volume (§14-3) and pan (§14-4) commands share the driver's rs002
+; register update, so each has to leave the other's bits alone: a pan keeps
+; the instrument's volume, and a later volume keeps its pan.
+K \V50 \vb20 \mb \vs18 \ls \vc16 \rc \vi20 \mi l4 \b \s \c \i
